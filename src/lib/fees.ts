@@ -1,7 +1,7 @@
 /**
  * Lendr's pricing model. The person renting or buying pays a service fee on top, so lenders and
- * sellers keep 100% of their price. A rental is 15% of the rental, and at least $0.50, so a $1
- * borrow still clears card processing. A sale is 5% + $0.70. Late charges go entirely to the lender.
+ * sellers keep 100% of their price. A rental is 15% plus $1.50. A sale is 10%. Late charges go
+ * entirely to the lender.
  *
  * Fees aren't collected yet: people pay each other at pickup during the beta. Flip FEES_CHARGED
  * once in-app payment exists.
@@ -9,8 +9,8 @@
 export const FEES_CHARGED = false;
 
 /** `minimum` is a floor on the fee, not an amount added on top of the percent. */
-export const RENTAL_FEE = { rate: 0.15, flat: 0, minimum: 0.5 } as const;
-export const SALE_FEE = { rate: 0.05, flat: 0.7 } as const;
+export const RENTAL_FEE = { rate: 0.15, flat: 1.5, minimum: 0 } as const;
+export const SALE_FEE = { rate: 0.1, flat: 0 } as const;
 /** Late returns cost this many times the daily price per late day, capped at the item's value. */
 export const LATE_FEE_MULTIPLIER = 1.5;
 
