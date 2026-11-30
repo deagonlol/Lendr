@@ -21,9 +21,10 @@ describe('rentalPrice', () => {
 });
 
 describe('salePrice', () => {
-  it('adds 10% on top', () => {
-    expect(salePrice(20)).toEqual({ subtotal: 20, fee: 2, total: 22 });
-    expect(salePrice(40)).toEqual({ subtotal: 40, fee: 4, total: 44 }); // the deck's example
+  it('adds 10% + $1.50 on top and the seller keeps the full price', () => {
+    expect(salePrice(20)).toEqual({ subtotal: 20, fee: 3.5, total: 23.5 });
+    expect(salePrice(40)).toEqual({ subtotal: 40, fee: 5.5, total: 45.5 });
+    expect(salePrice(1)).toEqual({ subtotal: 1, fee: 1.6, total: 2.6 });
   });
 });
 
