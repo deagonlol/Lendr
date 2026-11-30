@@ -74,7 +74,7 @@ Or [run the app](#run-it-locally) and sign in as `alex.damtest@utexas.edu` (pass
 | **Strikes** | A warning, then a 7-day limit, then a ban. Strikes expire after 180 days and can be appealed. |
 | **AI triage** | Gemini decides clear-cut reports. Anything unclear or serious goes to a person. |
 
-**Pricing.** Borrowers pay 15% + $1.50 per rental and buyers pay 10%, so lenders and sellers keep 100%. Until in-app payments ship, people pay each other at pickup (`src/lib/fees.ts`).
+**Pricing.** Borrowers pay 15% + $1.50 per rental and buyers pay 10% + $1.50, so lenders and sellers keep 100%. Until in-app payments ship, people pay each other at pickup (`src/lib/fees.ts`).
 
 <a name="engineering"></a>
 ## Engineering highlights
