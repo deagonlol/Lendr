@@ -7,6 +7,7 @@ import { formatPrice } from '../format';
 import { getListingSnapshot, reloadListing } from './listings';
 import { getOrCreateConversation, sendMessage } from './messages';
 import { assertCanTransact, assertNotBlocked } from './moderation';
+import { callPayments, PAYMENTS_ENABLED } from './payments';
 import { rentalsStore } from './rentals-store';
 import { toSale, unwrap, type SaleRow } from './rows';
 import { salesStore } from './sales-store';
@@ -104,7 +105,7 @@ export async function acceptSale(id: string) {
   const sale = findOrThrow(id);
   assertCanTransact(getCurrentUserId(), new Date());
   assertCanAcceptSale(rentalsStore.get(), sale, getCurrentUserId());
-  const accepted = await callSaleFunction('accept_sale', { target_id: id });
+  const accepted = PAYMENTS_ENABLED ? await acceptAndCharge(id) : await callSaleFunction('accept_sale', { target_id: id });
   salesStore.set(
     salesStore.get().map((item) => {
       if (item.id === accepted.id) return accepted;
@@ -121,6 +122,16 @@ export async function acceptSale(id: string) {
   );
   await reloadListing(accepted.listingId);
   return accepted;
+}
+
+/** Charges the buyer's saved card, then runs accept_sale as this seller. */
+async function acceptAndCharge(id: string) {
+  try {
+    const { sale } = await callPayments<{ sale: SaleRow }>('accept-sale', { saleId: id });
+    return putSale(toSale(sale));
+  } catch (error) {
+    throw new SaleError(error instanceof Error ? error.message : 'Couldn’t accept. Try again.');
+  }
 }
 
 export async function declineSale(id: string) {

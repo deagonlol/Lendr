@@ -12,7 +12,10 @@ import {
   type BorrowTerms,
   type TermField,
 } from '@/lib/data/proposals';
+import { PAYMENTS_ENABLED } from '@/lib/data/payments';
+import { rentalDays } from '@/lib/data/rentals';
 import type { Rental, RentalProposal } from '@/lib/data/types';
+import { rentalPrice } from '@/lib/fees';
 import { formatDay, formatPrice, formatTime } from '@/lib/format';
 
 type ProposalCardProps = {
@@ -87,6 +90,11 @@ export function ProposalCard({ rental, proposal, current, userId, otherName }: P
         );
       })}
       {proposal.note ? <ThemedText type="small">“{proposal.note}”</ThemedText> : null}
+      {PAYMENTS_ENABLED ? (
+        <ThemedText type="small" themeColor="textSecondary">
+          {paymentNote(rental, proposal, current, userId === rental.borrowerId, otherName)}
+        </ThemedText>
+      ) : null}
       {mine ? (
         <Button
           title="Withdraw"
@@ -144,3 +152,17 @@ const styles = StyleSheet.create({
     flex: 1,
   },
 });
+
+/** What accepting does to the borrower's card. Sales tax, if any, goes on top. */
+function paymentNote(rental: Rental, proposal: RentalProposal, current: BorrowTerms, borrower: boolean, otherName: string) {
+  const next = rentalPrice(proposal.pricePerDay, rentalDays(proposal.startDate, proposal.endDate)).total;
+  const who = borrower ? 'your card' : `${otherName}’s card`;
+  if (rental.status === 'requested') {
+    return `Accepting confirms the borrow and charges ${who} ${formatPrice(next)}, plus any sales tax.`;
+  }
+  const now = rentalPrice(current.pricePerDay, rentalDays(current.startDate, current.endDate)).total;
+  const diff = Math.round((next - now) * 100) / 100;
+  if (diff > 0) return `Accepting charges ${who} ${formatPrice(diff)} more, plus any sales tax.`;
+  if (diff < 0) return `Accepting refunds ${formatPrice(-diff)} (plus its tax) to ${borrower ? 'you' : otherName}.`;
+  return 'The price stays the same.';
+}

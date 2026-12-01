@@ -45,6 +45,9 @@ EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<publishable key>
 # Optional: use a TinyCLIP service other than the one in app.json (expo.extra.tinyclipUrl),
 # e.g. one running on your computer.
 # EXPO_PUBLIC_TINYCLIP_URL=http://localhost:7860
+
+# In-app payments (see "Payments" below). Sandbox publishable key only (pk_test_…).
+# EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_…
 ```
 
 Both Supabase values are on the Supabase dashboard under **Connect**. Ask a teammate for access to the project.
@@ -109,6 +112,58 @@ A free Render service sleeps after 15 minutes without use. The search screen wak
 first search after a nap can take up to about a minute. To run the service locally instead, run
 `.venv/bin/uvicorn app:app --host 0.0.0.0 --port 7860` in `tinyclip-space/` and set `EXPO_PUBLIC_TINYCLIP_URL`
 (use your computer's local IP address from a phone on the same network).
+
+### Payments (Stripe)
+
+Off by default: people pay each other at pickup. In-app payments use Stripe in **sandbox mode only** until
+we decide to go live. Lendr is the merchant of record: it charges the borrower or buyer, holds the money until
+the handoff, then sends the lender's price to their Stripe connected account. Lendr keeps the service fee
+and the sales tax. Lenders and buyers never see a secret key; it lives only in Edge Function secrets.
+
+| When | What happens |
+| --- | --- |
+| Lender or seller taps **Accept** | `payments` charges the saved card (price + fee + tax), then accepts |
+| Borrower accepts a counter-offer | Charged like Accept (it confirms the borrow) |
+| New dates accepted on a paid borrow | Extra days charged, or dropped days refunded |
+| Pickup code entered | Lender's price is transferred to them |
+| Cancelled or missed pickup | Full refund |
+| Returned late | Late fee charged to the saved card, all to the lender |
+| Reported lost | Missing-item fee charged, all to the lender (refunded if it turns up) |
+| Seller accepts a buy | Seller is paid right away (sales have no handoff code yet) |
+
+If an automatic fee charge fails, the borrower sees **Pay** on the borrow screen. A lender who hasn't set
+up payouts yet gets paid when they finish (**Profile → Payments & payouts**).
+
+To turn it on (Stripe Dashboard in the **Lendr sandbox**):
+
+1. **Connect**: finish the platform setup and, under *Platform profile*, accept that Lendr is responsible
+   for losses (refunds and disputes on lenders' accounts). Turn on Radar for fraud screening.
+2. **Tax**: set the head office address and add a Texas sales tax registration. Have a tax advisor confirm
+   the tax codes for clothing rentals and the service fee (`STRIPE_TAX_CODE_*` below).
+3. **Database**: run `supabase/migrations/20261117000000_stripe_payments.sql`, then
+   `20261126000000_proposal_payments.sql`. In Vault, add
+   `payment_events_url` (`https://<project-ref>.supabase.co/functions/v1/payment-events`) and
+   `payment_events_secret` (a long random string).
+4. **Edge Functions**:
+   ```bash
+   supabase secrets set STRIPE_SECRET_KEY=sk_test_… PAYMENT_EVENTS_SECRET=<same random string> \
+     STRIPE_TAX_ENABLED=true   # once step 2 is done
+   supabase functions deploy payments
+   supabase functions deploy payment-events --no-verify-jwt
+   supabase functions deploy stripe-webhook --no-verify-jwt
+   ```
+5. **Webhook**: in Developers → Webhooks, add `https://<project-ref>.supabase.co/functions/v1/stripe-webhook`
+   with `payment_intent.succeeded`, `payment_intent.payment_failed`, `setup_intent.succeeded`,
+   `charge.refunded`, `charge.dispute.created`, `charge.dispute.closed`. Then run
+   `supabase secrets set STRIPE_WEBHOOK_SECRET=whsec_…`.
+6. **App**: set `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY`, set `FEES_CHARGED = true` in `src/lib/fees.ts`, and make a
+   development build (`npx expo run:ios` or `eas build --profile development`). The Stripe SDK's card and
+   payout screens don't run in Expo Go or on web.
+7. Last, so accepting requires payment: `update payment_settings set required = true;`
+
+Test cards: `4242 4242 4242 4242` succeeds; `4000 0000 0000 0341` saves fine but declines when charged (to
+test a failed late fee). Pricing lives in `src/lib/fees.ts`, with a copy for the server in
+`supabase/functions/_shared/fees.ts`; a test keeps them in step.
 
 ## Before you push
 

@@ -6,6 +6,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View
 import { Avatar } from '@/components/avatar';
 import { Button } from '@/components/button';
 import { ConditionPhotos } from '@/components/condition-photos';
+import { OwedFees } from '@/components/owed-fees';
 import { PickupSpotRow, WalkingTimesPrompt } from '@/components/pickup-spots';
 import { PriceBreakdown } from '@/components/price-breakdown';
 import { ProposalCard } from '@/components/proposal-card';
@@ -48,7 +49,7 @@ import {
 } from '@/lib/data/rentals';
 import { canReview, isReviewVisible, reviewDaysLeft } from '@/lib/data/reviews';
 import type { Rental, RentalStatus } from '@/lib/data/types';
-import { rentalPrice, lateFee } from '@/lib/fees';
+import { FEES_CHARGED, rentalPrice, lateFee } from '@/lib/fees';
 import { formatDay, formatPrice, formatTime } from '@/lib/format';
 
 const STEPS: { status: RentalStatus; label: string }[] = [
@@ -241,6 +242,8 @@ export default function RentalScreen() {
             </Card>
           ) : null}
 
+          <OwedFees rentalId={rental.id} userId={user.id} status={rental.status} />
+
           {rental.status === 'accepted' ? (
             <Card>
               {role === 'lender' ? (
@@ -290,12 +293,16 @@ export default function RentalScreen() {
                   {role === 'borrower'
                     ? `Return it as soon as you can.${
                         lateCharge != null
-                          ? ` The late fee so far is ${formatPrice(lateCharge)}. It isn’t collected yet, and it all goes to ${firstName}.`
+                          ? ` The late fee so far is ${formatPrice(lateCharge)}, and it all goes to ${firstName}. ${
+                              FEES_CHARGED ? 'It’s charged to your card when you return it.' : 'It isn’t collected yet.'
+                            }`
                           : ''
                       }`
                     : `We’ve reminded ${firstName}.${
                         lateCharge != null
-                          ? ` The late fee so far is ${formatPrice(lateCharge)}, and it all goes to you. It isn’t collected yet.`
+                          ? ` The late fee so far is ${formatPrice(lateCharge)}, and it all goes to you. ${
+                              FEES_CHARGED ? 'It’s charged to their card when they return it.' : 'It isn’t collected yet.'
+                            }`
                           : ''
                       }`}
                 </ThemedText>

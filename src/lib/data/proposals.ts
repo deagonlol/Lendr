@@ -7,6 +7,7 @@
 import { supabase } from '../supabase';
 import { formatPrice, formatTime } from '../format';
 import { getOrCreateConversation, sendMessage } from './messages';
+import { callPayments, PAYMENTS_ENABLED } from './payments';
 import { putRentalRow } from './rentals';
 import { toRentalProposal, unwrap, type RentalProposalRow, type RentalRow } from './rows';
 import { createStore } from './store';
@@ -119,11 +120,21 @@ export async function proposeChange(rental: Rental, userId: string, terms: Borro
 }
 
 export async function respondToProposal(rental: Rental, proposal: RentalProposal, accept: boolean) {
-  const { data, error } = await supabase
-    .rpc('respond_to_rental_proposal', { target_id: proposal.id, accept })
-    .single<RentalRow>();
-  if (error) throw new Error(error.message);
-  await putRentalRow(data);
+  if (PAYMENTS_ENABLED && accept) {
+    // Accepting can confirm the borrow or change its price, so the server settles the payment
+    // (charge or refund) and then accepts.
+    const { rental: row } = await callPayments<{ rental: RentalRow }>('respond-proposal', {
+      proposalId: proposal.id,
+      accept,
+    });
+    await putRentalRow(row);
+  } else {
+    const { data, error } = await supabase
+      .rpc('respond_to_rental_proposal', { target_id: proposal.id, accept })
+      .single<RentalRow>();
+    if (error) throw new Error(error.message);
+    await putRentalRow(data);
+  }
   await reloadBorrow(rental.id);
   const counter = rental.status === 'requested';
   await tellChat(

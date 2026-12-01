@@ -27,7 +27,7 @@ export function PriceBreakdown({ price, role, label }: Props) {
       <ThemedText type="small" themeColor="textSecondary">
         {payer
           ? FEES_CHARGED
-            ? 'The service fee covers payment protection and support.'
+            ? 'The service fee covers payment protection and support. Sales tax, if any, is added when you’re charged.'
             : `Beta: the service fee isn’t charged yet. Pay ${formatPrice(price.subtotal)} at pickup.`
           : 'You keep 100% of your price. Lendr’s fee is paid by the other person.'}
       </ThemedText>

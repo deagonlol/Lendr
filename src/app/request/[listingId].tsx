@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AvailabilityCalendar } from '@/components/availability-calendar';
 import { Button } from '@/components/button';
 import { ChipGroup } from '@/components/chip-group';
+import { PaymentMethod } from '@/components/payment-method';
 import { PickupSpotRow, WalkingTimesPrompt } from '@/components/pickup-spots';
 import { PriceBreakdown } from '@/components/price-breakdown';
 import { RestrictionBanner } from '@/components/restriction-banner';
@@ -17,6 +18,7 @@ import { ThemedView } from '@/components/themed-view';
 import { Fonts, Spacing } from '@/constants/theme';
 import { useListing } from '@/hooks/use-listings';
 import { useNow } from '@/hooks/use-now';
+import { usePaymentAccount } from '@/hooks/use-payment-account';
 import { useRentals } from '@/hooks/use-rentals';
 import { useCurrentUser } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
@@ -35,6 +37,7 @@ import {
   type DateRange,
 } from '@/lib/data/rentals';
 import { replacementValueFor } from '@/lib/data/listings';
+import { PAYMENTS_ENABLED } from '@/lib/data/payments';
 import { PICKUP_SPOTS, type PickupSpot } from '@/lib/data/types';
 import { rentalPrice } from '@/lib/fees';
 import { formatDay, formatPrice, formatPricePerDay, formatTime } from '@/lib/format';
@@ -46,6 +49,9 @@ export default function RequestBorrowScreen() {
   const rentals = useRentals();
   const user = useCurrentUser();
   const theme = useTheme();
+  const { account: payment, reload: reloadPayment } = usePaymentAccount();
+  // With in-app payments, the card is charged when the lender accepts, so it has to be saved first.
+  const cardOk = !PAYMENTS_ENABLED || payment?.cardBrand != null;
   const [range, setRange] = useState<DateRange | null>(null);
   // While a finger slides across the calendar, the page holds still.
   const [draggingDates, setDraggingDates] = useState(false);
@@ -116,7 +122,8 @@ export default function RequestBorrowScreen() {
     returnTimes.includes(returnTime) &&
     !pickupPast(pickupTime) &&
     !returnTooEarly(returnTime);
-  const canSubmit = startDate !== null && endDate !== null && pickupSpot !== null && timesOk && offerOk && !submitting;
+  const canSubmit =
+    startDate !== null && endDate !== null && pickupSpot !== null && timesOk && offerOk && cardOk && !submitting;
 
   async function handleSubmit() {
     if (!startDate || !endDate || !pickupSpot || !listing) return;
@@ -282,6 +289,16 @@ export default function RequestBorrowScreen() {
               By sending this request, you agree to pay this if you lose the item.
             </ThemedText>
           </View>
+
+          {PAYMENTS_ENABLED ? (
+            <View style={[styles.summary, { backgroundColor: theme.backgroundElement }]}>
+              <PaymentMethod
+                account={payment}
+                onSaved={reloadPayment}
+                note="You’re charged only if the lender accepts, plus sales tax. Late or missing-item fees go on this card too."
+              />
+            </View>
+          ) : null}
 
           {error ? (
             <ThemedText type="small" themeColor="danger" accessibilityLiveRegion="polite">

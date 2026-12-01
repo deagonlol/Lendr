@@ -4,12 +4,15 @@ import { ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
+import { PaymentMethod } from '@/components/payment-method';
 import { PriceBreakdown } from '@/components/price-breakdown';
 import { RestrictionBanner } from '@/components/restriction-banner';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { useListing } from '@/hooks/use-listings';
+import { usePaymentAccount } from '@/hooks/use-payment-account';
+import { PAYMENTS_ENABLED } from '@/lib/data/payments';
 import { requestSale } from '@/lib/data/sales';
 import { salePrice } from '@/lib/fees';
 import { formatPrice, formatPricePerDay } from '@/lib/format';
@@ -20,6 +23,8 @@ export default function BuyScreen() {
   const listing = useListing(listingId);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const { account: payment, reload: reloadPayment } = usePaymentAccount();
+  const cardOk = !PAYMENTS_ENABLED || payment?.cardBrand != null;
 
   if (!listing || listing.salePrice == null) {
     return (
@@ -56,12 +61,19 @@ export default function BuyScreen() {
             The seller accepts or declines. If they accept, the item is marked sold.
           </ThemedText>
           <PriceBreakdown role="payer" label="Item price" price={salePrice(listing.salePrice)} />
+          {PAYMENTS_ENABLED ? (
+            <PaymentMethod
+              account={payment}
+              onSaved={reloadPayment}
+              note="You’re charged only if the seller accepts, plus sales tax."
+            />
+          ) : null}
           {error ? (
             <ThemedText type="small" themeColor="danger" accessibilityLiveRegion="polite">
               {error}
             </ThemedText>
           ) : null}
-          <Button title="Request to buy" onPress={handleSubmit} disabled={submitting || listing.soldAt != null} />
+          <Button title="Request to buy" onPress={handleSubmit} disabled={submitting || !cardOk || listing.soldAt != null} />
           {listing.soldAt ? (
             <ThemedText type="small" themeColor="textSecondary">
               This item has been sold.
