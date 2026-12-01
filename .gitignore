@@ -47,3 +47,6 @@ example
 .vscode
 # Python
 __pycache__/
+
+# Supabase CLI local state (linked project, versions)
+supabase/.temp/
