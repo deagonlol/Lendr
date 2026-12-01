@@ -380,10 +380,28 @@ async function payOwed(user: User, paymentId: string) {
 
 // ---- Getting paid (Connect) -------------------------------------------------------------------
 
+/**
+ * What lenders "sell", answered for them. Students don't have websites, so without this Stripe's
+ * onboarding asks each one for a business URL. LENDR_WEBSITE_URL (optional secret) adds Lendr's
+ * site once there is one.
+ */
+function lenderProfile() {
+  const url = Deno.env.get('LENDR_WEBSITE_URL');
+  return {
+    product_description:
+      'Individual UT Austin student who rents and sells their own clothing to other students through the Lendr marketplace app. Lendr collects payment; handoffs happen in person on campus.',
+    ...(url ? { business_url: url } : {}),
+  };
+}
+
 /** The person's connected account, created on first use. Prefilled with what Lendr knows. */
 async function ensureConnectAccount(user: User) {
   const existing = await getPaymentAccount(user.id);
-  if (existing?.connect_account_id) return existing.connect_account_id;
+  if (existing?.connect_account_id) {
+    // Accounts made before the profile was prefilled get it now (harmless to repeat).
+    await stripe.v2.core.accounts.update(existing.connect_account_id, { defaults: { profile: lenderProfile() } });
+    return existing.connect_account_id;
+  }
   const name = await profileName(user.id);
   const account = await stripe.v2.core.accounts.create(
     {
@@ -393,6 +411,7 @@ async function ensureConnectAccount(user: User) {
       identity: { country: 'US', entity_type: 'individual' },
       defaults: {
         currency: 'usd',
+        profile: lenderProfile(),
         // Marketplace: Lendr pays Stripe's fees and covers losses (refunds, disputes).
         responsibilities: { fees_collector: 'application', losses_collector: 'application' },
       },
