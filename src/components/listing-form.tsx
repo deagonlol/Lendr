@@ -15,7 +15,7 @@ import { useListings } from '@/hooks/use-listings';
 import { useCurrentUser } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
 import { findSimilarListings, preparePhoto, rankByMatches, warmUpImageSearch } from '@/lib/data/image-search';
-import { replacementValueError } from '@/lib/data/listings';
+import { REPLACEMENT_CAP_MULTIPLIER, replacementValueError } from '@/lib/data/listings';
 import { suggestedDailyPrice, suggestedSalePrice, suggestFromLookalikes } from '@/lib/data/search';
 import { deleteListingDraft, loadListingDraft, newDraftId, saveListingDraft } from '@/lib/drafts';
 import { formatPrice } from '@/lib/format';
@@ -596,7 +596,7 @@ export function ListingForm({
                   themeColor={replacementText !== '' && replacementProblem ? 'danger' : 'textSecondary'}>
                   {replacementText !== '' && replacementProblem
                     ? replacementProblem
-                    : 'What the borrower pays if they lose it, like what it would cost to replace. Borrowers see this before they ask to borrow.'}
+                    : `What the borrower pays if they lose it, like what it would cost to replace, up to ${REPLACEMENT_CAP_MULTIPLIER}× the daily rate. Borrowers see this before they ask to borrow.`}
                 </ThemedText>
               </>
             ) : rents ? (

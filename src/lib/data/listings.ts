@@ -163,26 +163,36 @@ export async function getListingsByOwner(ownerId: string): Promise<Listing[]> {
 // ---- Missing-item fee ----------------------------------------------------------------------
 
 /**
- * Listings made before the missing-item fee existed have no value set. Until the lender edits
- * one, its fee is this many times the daily rate (rentals usually run 5–10% of an item's value
- * per day). Lenders setting a fee themselves have no cap.
+ * A lender's missing-item fee can be at most this many times the daily rate (rentals usually run
+ * 5–10% of an item's value per day). Listings made before the fee existed have no value set, and
+ * use the cap until the lender edits them.
  */
-export const DEFAULT_REPLACEMENT_MULTIPLIER = 10;
+export const REPLACEMENT_CAP_MULTIPLIER = 10;
 
 /**
  * What a borrower owes if they lose this item: the sale price when there is one (the lender
- * already said that's what it's worth), otherwise the lender's missing-item fee.
+ * already said that's what it's worth), otherwise the lender's missing-item fee, up to the cap.
+ * Mirrors replacement_value_for in supabase/migrations/*_cap_missing_item_fee.sql.
  */
 export function replacementValueFor(listing: Pick<Listing, 'pricePerDay' | 'salePrice' | 'replacementValue'>) {
   if (listing.salePrice != null) return listing.salePrice;
-  return listing.replacementValue ?? listing.pricePerDay * DEFAULT_REPLACEMENT_MULTIPLIER;
+  const cap = listing.pricePerDay * REPLACEMENT_CAP_MULTIPLIER;
+  return listing.replacementValue != null ? Math.min(listing.replacementValue, cap) : cap;
 }
 
 /** Why a missing-item fee isn't allowed for this daily rate, or null if it's fine. */
 export function replacementValueError(value: number, pricePerDay: number) {
   if (!Number.isFinite(value) || value <= pricePerDay) return 'It has to be more than the daily rate.';
+  if (value > pricePerDay * REPLACEMENT_CAP_MULTIPLIER) {
+    return `It can be at most ${REPLACEMENT_CAP_MULTIPLIER}× the daily rate ($${formatCap(pricePerDay)}).`;
+  }
   return null;
 }
+
+const formatCap = (pricePerDay: number) => {
+  const cap = Math.round(pricePerDay * REPLACEMENT_CAP_MULTIPLIER * 100) / 100;
+  return Number.isInteger(cap) ? String(cap) : cap.toFixed(2);
+};
 
 /** NewListing as database columns, with local photos uploaded first. */
 async function listingColumns(ownerId: string, input: NewListing) {

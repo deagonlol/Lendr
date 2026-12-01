@@ -171,6 +171,7 @@ export default function RentalScreen() {
             ) : null}
             {dailyPrice != null ? (
               <PriceBreakdown
+                kind="rental"
                 role={role === 'borrower' ? 'payer' : 'payee'}
                 label={`${formatPrice(dailyPrice)}/day × ${days} ${days === 1 ? 'day' : 'days'}`}
                 price={rentalPrice(dailyPrice, days)}

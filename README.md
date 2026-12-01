@@ -13,7 +13,7 @@
   <a href="#database-rules"><img src="https://img.shields.io/badge/BACKEND-Supabase-9BA215?style=for-the-badge&labelColor=111311" alt="Backend: Supabase"></a>
 </p>
 
-<p align="center"><sub>Built by a Texas Convergent team · iOS, Android and web · 210 tests</sub></p>
+<p align="center"><sub>Built by a Texas Convergent team · iOS, Android and web · 241 tests</sub></p>
 
 You need an outfit for Saturday's game, a date party or a career fair. Someone two dorms over owns it and wears it twice a year. **Lendr** lets you find it by typing what you want or snapping a photo, borrow it for a few days, and swap it in person. Every account is a verified UT student, every handoff is confirmed with a code, and strikes keep people honest.
 
@@ -49,7 +49,7 @@ Or [run the app](#run-it-locally) and sign in as `alex.damtest@utexas.edu` (pass
 | --- | --- |
 | **Autofill** | The cover photo suggests a type and events from listings that look like it. |
 | **Price suggestions** | The median price of similar listings. |
-| **Rent, sell or both** | A daily price, an optional buy price, and a missing-item fee the lender sets. |
+| **Rent, sell or both** | A daily price, an optional buy price, and a missing-item fee the lender sets (up to 10× the daily price). |
 | **Availability** | Pickup spots, the times the lender is free, and a calendar for blocking days. |
 | **Drafts** | Several half-finished listings save on the phone. |
 
@@ -105,7 +105,7 @@ flowchart LR
 | Backend | [Supabase](https://supabase.com): Postgres, Auth, Storage, Realtime, Edge Functions |
 | Photo search | [TinyCLIP](https://huggingface.co/wkcn/TinyCLIP-ViT-39M-16-Text-19M-YFCC15M) as ONNX on [Render](https://render.com), pgvector with an HNSW index |
 | AI triage | Google Gemini, from the `ai-review` Edge Function |
-| Tests | Jest (`jest-expo`), 210 tests over `src/lib/data/` |
+| Tests | Jest (`jest-expo`), 241 tests over `src/lib/data/` |
 
 <details><summary><b>A borrow, start to finish</b></summary>
 
@@ -214,7 +214,7 @@ On a phone, `npx expo start --lan` needs the same Wi-Fi as your computer. `npx e
 ```bash
 npx tsc --noEmit   # typecheck
 npm run lint
-npm test           # 210 tests
+npm test           # 241 tests
 ```
 
 <a name="for-the-team"></a>

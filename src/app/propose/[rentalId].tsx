@@ -219,6 +219,7 @@ export default function ProposeScreen() {
               </ThemedText>
               {range && priceOk ? (
                 <PriceBreakdown
+                  kind="rental"
                   role={isLender ? 'payee' : 'payer'}
                   label={`${formatPrice(perDay)}/day × ${days} ${days === 1 ? 'day' : 'days'}`}
                   price={rentalPrice(perDay, days)}
