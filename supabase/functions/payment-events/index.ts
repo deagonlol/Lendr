@@ -61,6 +61,9 @@ async function onRental(rentalId: string, from: string | undefined) {
   if (!rental) return;
   // The charge at accept, plus any for changes of plans that made it longer.
   const paid = await borrowPayments(rentalId);
+  // Borrows paid in cash at pickup (before in-app payments, or with them turned off) have no
+  // payment here. Lendr never charges them, including late or missing-item fees.
+  if (paid.length === 0) return;
 
   switch (rental.status) {
     case 'picked_up':
