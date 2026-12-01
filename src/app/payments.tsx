@@ -13,7 +13,7 @@ import { PAYMENTS_ENABLED } from '@/lib/data/payments';
 /** Your card (for borrowing and buying) and your payouts (for lending and selling). */
 export default function PaymentsScreen() {
   const theme = useTheme();
-  const { account, reload } = usePaymentAccount();
+  const { account, reload } = usePaymentAccount({ checkPayouts: true });
 
   if (!PAYMENTS_ENABLED) {
     return (
