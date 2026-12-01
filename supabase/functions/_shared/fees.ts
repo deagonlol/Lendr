@@ -3,8 +3,8 @@
  * src/lib/__tests__/fees-server-test.ts checks the two agree, so change both together.
  * Everything here returns cents, which is what Stripe takes.
  */
-const RENTAL_FEE = { rate: 0.15, flat: 0, minimum: 0.5 };
-const SALE_FEE = { rate: 0.05, flat: 0.7, minimum: 0 };
+const RENTAL_FEE = { rate: 0.15, flat: 1.5, minimum: 0 };
+const SALE_FEE = { rate: 0.1, flat: 1.5, minimum: 0 };
 const LATE_FEE_MULTIPLIER = 1.5;
 /** Hours after the end of the return date before a borrow counts as late (LATE_GRACE_HOURS). */
 export const LATE_GRACE_HOURS = 2;
