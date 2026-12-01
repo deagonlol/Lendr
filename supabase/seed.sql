@@ -182,7 +182,7 @@ select pg_temp.sid(r.short_name), pg_temp.sid(r.listing), pg_temp.sid(r.borrower
        case when r.no_show_by is not null then pg_temp.sid(r.no_show_by) end,
        l.price_per_day
 from public.listings l
-join (values
+cross join (values
   -- Alex (u1): finished borrows, a recent one waiting on reviews, one overdue, one upcoming, requests both ways.
   ('r1', 'l1', 'u1', 'u2', -38, -37, 'Jester Center', 'returned', -38, -37, null),
   ('r2', 'l3', 'u1', 'u2', -26, -25, 'Texas Union', 'returned', -26, -25, null),
