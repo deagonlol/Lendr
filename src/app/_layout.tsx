@@ -118,8 +118,6 @@ export default function RootLayout() {
 
               {/* Readable whether or not someone is signed in. */}
               <Stack.Screen name="legal/[doc]" options={{ title: '' }} />
-              {/* Temporary: compare loading animations. Remove before merging the design PR. */}
-              <Stack.Screen name="loading-lab" options={{ headerShown: false }} />
 
               <Stack.Protected guard={!signedIn}>
                 <Stack.Screen name="sign-in" options={{ headerShown: false, title: 'Log in' }} />
