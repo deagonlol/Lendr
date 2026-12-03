@@ -97,7 +97,7 @@ export function SearchHeader({
   const bar = (
     <View style={styles.searchWrap}>
       <View style={styles.searchRow}>
-        <View style={styles.flex}>
+        <View style={styles.searchBar}>
           <SearchBar
             value={query}
             onChangeText={onChangeQuery}
@@ -256,6 +256,10 @@ const styles = StyleSheet.create({
   },
   searchWrap: {
     zIndex: 10,
+  },
+  searchBar: {
+    flex: 1,
+    minWidth: 0,
   },
   searchRow: {
     flexDirection: 'row',
