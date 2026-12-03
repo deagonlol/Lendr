@@ -8,8 +8,11 @@
  */
 export const FEES_CHARGED = false;
 
-/** Each fee is a percent of the price (`rate`) plus a flat service fee (`flat`). */
-export const RENTAL_FEE = { rate: 0.15, flat: 1.5 } as const;
+/**
+ * Each fee is a percent of the price (`rate`) plus a flat service fee (`flat`). `minimum` is a floor
+ * on the whole fee, not an amount added on top.
+ */
+export const RENTAL_FEE = { rate: 0.15, flat: 1.5, minimum: 0 } as const;
 export const SALE_FEE = { rate: 0.1, flat: 1.5 } as const;
 /** Late returns cost this many times the daily price per late day, capped at the item's value. */
 export const LATE_FEE_MULTIPLIER = 1.5;
@@ -25,10 +28,13 @@ export type PriceBreakdown = {
   total: number;
 };
 
-function breakdown(subtotal: number, { rate, flat }: { rate: number; flat: number }): PriceBreakdown {
+function breakdown(
+  subtotal: number,
+  { rate, flat, minimum = 0 }: { rate: number; flat: number; minimum?: number }
+): PriceBreakdown {
   const base = cents(subtotal);
   if (base <= 0) return { subtotal: 0, fee: 0, total: 0 };
-  const fee = cents(base * rate + flat);
+  const fee = Math.max(cents(base * rate + flat), minimum);
   return { subtotal: base, fee, total: cents(base + fee) };
 }
 
@@ -44,7 +50,8 @@ export type FeeLine = { label: string; amount: number };
 
 /**
  * The fee as the lines a payer sees, the way the pitch deck shows it: the percent ("Rental fee
- * (15%)") and the flat "Service fee". The lines always add up to `price.fee`.
+ * (15%)") and the flat "Service fee". The lines always add up to `price.fee` (a raised minimum
+ * shows up in the percent line).
  */
 export function feeLines(price: PriceBreakdown, kind: 'rental' | 'sale'): FeeLine[] {
   if (price.fee <= 0) return [];
