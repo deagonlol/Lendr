@@ -7,7 +7,10 @@ import { useUnreadChatCount } from "@/hooks/use-conversations";
 import { requireSignIn } from "@/hooks/use-session";
 import { useTheme } from "@/hooks/use-theme";
 
-/** Web uses JS tabs: a regular bottom bar, since native tabs are built for iOS and Android. */
+/**
+ * Web uses JS tabs: a regular bottom bar, since native tabs are built for iOS and Android.
+ * Same tabs and order as the native bar: Home, Closet, Lend, Inbox, Orders.
+ */
 export default function TabLayout() {
   const theme = useTheme();
   const unreadChats = useUnreadChatCount();
@@ -22,31 +25,15 @@ export default function TabLayout() {
           backgroundColor: theme.background,
           borderTopColor: theme.border,
         },
-        tabBarLabelStyle: { fontFamily: Fonts.bodyMedium, fontSize: 12 },
+        tabBarLabelStyle: { fontFamily: Fonts.bodySemiBold, fontSize: 11 },
       }}
     >
       <Tabs.Screen
         name="index"
         options={{
           title: "Home",
+          tabBarLabel: "HOME",
           tabBarIcon: icon({ ios: "house", android: "home", web: "home" }),
-        }}
-      />
-      <Tabs.Screen
-        name="inbox"
-        listeners={{ tabPress: guestOnly("Log in to see your messages.") }}
-        options={{
-          title: "Inbox",
-          tabBarBadge: unreadChats > 0 ? unreadChats : undefined,
-          tabBarBadgeStyle: {
-            backgroundColor: theme.accent,
-            color: theme.onAccent,
-          },
-          tabBarIcon: icon({
-            ios: "envelope",
-            android: "mail",
-            web: "mail",
-          }),
         }}
       />
       <Tabs.Screen
@@ -54,11 +41,31 @@ export default function TabLayout() {
         listeners={{ tabPress: guestOnly("Log in to see your closet.") }}
         options={{
           title: "Closet",
-          tabBarIcon: icon({
-            ios: "tshirt",
-            android: "checkroom",
-            web: "checkroom",
-          }),
+          tabBarLabel: "CLOSET",
+          tabBarIcon: icon({ ios: "hanger", android: "checkroom", web: "checkroom" }),
+        }}
+      />
+      <Tabs.Screen
+        name="lend"
+        listeners={{ tabPress: guestOnly("Log in to lend your clothes.") }}
+        options={{
+          title: "Lend",
+          tabBarLabel: "LEND",
+          tabBarIcon: icon({ ios: "plus.square", android: "add_box", web: "add_box" }),
+        }}
+      />
+      <Tabs.Screen
+        name="inbox"
+        listeners={{ tabPress: guestOnly("Log in to see your messages.") }}
+        options={{
+          title: "Inbox",
+          tabBarLabel: "INBOX",
+          tabBarBadge: unreadChats > 0 ? unreadChats : undefined,
+          tabBarBadgeStyle: {
+            backgroundColor: theme.accent,
+            color: theme.onAccent,
+          },
+          tabBarIcon: icon({ ios: "ellipsis.bubble", android: "chat", web: "chat" }),
         }}
       />
       <Tabs.Screen
@@ -66,11 +73,8 @@ export default function TabLayout() {
         listeners={{ tabPress: guestOnly("Log in to see your orders.") }}
         options={{
           title: "Orders",
-          tabBarIcon: icon({
-            ios: "bag",
-            android: "shopping_bag",
-            web: "shopping_bag",
-          }),
+          tabBarLabel: "ORDERS",
+          tabBarIcon: icon({ ios: "tshirt", android: "apparel", web: "apparel" }),
         }}
       />
     </Tabs>

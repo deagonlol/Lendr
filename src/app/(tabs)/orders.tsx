@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { SymbolView } from 'expo-symbols';
 
 import { ChipGroup } from '@/components/chip-group';
 import { OrderCard, SaleOrderCard } from '@/components/order-card';
@@ -148,13 +149,15 @@ function RequestBanner({ first, count, onReview }: { first: OrderItem; count: nu
       accessibilityLabel={`${title}. ${detail}. Review`}
       style={({ pressed }) => [
         styles.banner,
-        { borderColor: theme.accent, backgroundColor: theme.backgroundElement },
+        { borderColor: theme.accent, backgroundColor: theme.backgroundCard },
         pressed && styles.pressed,
       ]}>
       <View style={[styles.bannerIcon, { backgroundColor: theme.accent }]}>
-        <ThemedText type="smallBold" themeColor="onAccent">
-          {count}
-        </ThemedText>
+        <SymbolView
+          name={{ ios: 'bag.fill', android: 'shopping_bag', web: 'shopping_bag' }}
+          tintColor={theme.onAccent}
+          size={14}
+        />
       </View>
       <View style={styles.bannerText}>
         <ThemedText type="smallBold">{title}</ThemedText>
@@ -192,9 +195,9 @@ const styles = StyleSheet.create({
     padding: Spacing.three,
   },
   bannerIcon: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
   },
