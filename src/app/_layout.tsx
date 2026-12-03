@@ -10,6 +10,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useSyncExternalStore } from 'react';
 import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 
+import { SignInPrompt } from '@/components/sign-in-prompt';
 import { Wordmark } from '@/components/wordmark';
 import { Colors, Fonts } from '@/constants/theme';
 import { useScheduleReminders } from '@/hooks/use-notices';
@@ -77,14 +78,16 @@ export default function RootLayout() {
               headerStyle: { backgroundColor: Colors.background },
               contentStyle: { backgroundColor: Colors.background },
             }}>
+            {/* Browsing works signed out. Actions on these screens ask guests to log in. */}
+            <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Back' }} />
+            <Stack.Screen name="search" options={{ title: 'Search' }} />
+            <Stack.Screen name="listing/[id]" options={{ title: '' }} />
+            <Stack.Screen name="user/[id]" options={{ title: '' }} />
+
             <Stack.Protected guard={signedIn}>
-              <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Back' }} />
               <Stack.Screen name="profile" options={{ title: 'Profile' }} />
               <Stack.Screen name="list" options={{ title: 'List an item' }} />
-              <Stack.Screen name="search" options={{ title: 'Search' }} />
-              <Stack.Screen name="listing/[id]" options={{ title: '' }} />
               <Stack.Screen name="chat/[id]" options={{ title: '' }} />
-              <Stack.Screen name="user/[id]" options={{ title: '' }} />
               <Stack.Screen name="request/[listingId]" options={{ title: 'Rent' }} />
               <Stack.Screen name="buy/[listingId]" options={{ title: 'Request to buy' }} />
               <Stack.Screen name="sale/[id]" options={{ title: '' }} />
@@ -112,13 +115,13 @@ export default function RootLayout() {
             <Stack.Screen name="legal/[doc]" options={{ title: '' }} />
 
             <Stack.Protected guard={!signedIn}>
-              {/* Opening the app signed out lands straight on log in, like Pinterest. */}
               <Stack.Screen name="sign-in" options={{ headerShown: false, title: 'Log in' }} />
               <Stack.Screen name="sign-up" options={{ title: 'Sign up' }} />
               <Stack.Screen name="forgot-password" options={{ title: 'Reset password' }} />
               <Stack.Screen name="confirm-email" options={{ title: 'Confirm email' }} />
             </Stack.Protected>
           </Stack>
+          <SignInPrompt />
         </View>
       </View>
     </ThemeProvider>

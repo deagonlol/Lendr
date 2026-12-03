@@ -10,6 +10,7 @@ import { SearchBar } from '@/components/search-bar';
 import { TabHeader } from '@/components/tab-header';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { GuestGate } from '@/components/guest-gate';
 import { Spacing } from '@/constants/theme';
 import { useConversationSummaries, type ConversationSummary } from '@/hooks/use-conversations';
 import { useCurrentUser } from '@/hooks/use-session';
@@ -28,6 +29,14 @@ const EMPTY: Record<Filter, string> = {
 
 /** Your conversations, newest first, searchable by person, item, or message. */
 export default function InboxScreen() {
+  return (
+    <GuestGate title="Inbox" message="Log in to message lenders and borrowers.">
+      <InboxScreenContent />
+    </GuestGate>
+  );
+}
+
+function InboxScreenContent() {
   const summaries = useConversationSummaries();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('All');

@@ -17,6 +17,7 @@ import { useBorrowedListings } from '@/hooks/use-listings';
 import { useSavedListings } from '@/hooks/use-saves';
 import { useCurrentUser } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
+import { isGuest } from '@/lib/data/auth';
 import { EMPTY_FILTERS, matchesFilters } from '@/lib/data/listings';
 import { CATEGORIES, type EventTag, type Listing, type ListingFilters, type ListingSort } from '@/lib/data/types';
 import { hasSeenTour } from '@/lib/tour';
@@ -182,8 +183,10 @@ export default function HomeScreen() {
     [rows, trending, everything, forYou]
   );
 
-  // New on this device: show the quick tour once.
+  // New on this device: show the quick tour once, after signing in (it lives behind log in).
+  const guest = isGuest(user);
   useEffect(() => {
+    if (guest) return;
     let cancelled = false;
     void hasSeenTour().then((seen) => {
       if (!seen && !cancelled) router.push('/tour');
@@ -191,7 +194,7 @@ export default function HomeScreen() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [guest]);
 
   // Android's back button leaves search results before leaving Home.
   useEffect(() => {

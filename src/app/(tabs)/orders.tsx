@@ -8,6 +8,7 @@ import { SearchBar } from '@/components/search-bar';
 import { TabHeader } from '@/components/tab-header';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { GuestGate } from '@/components/guest-gate';
 import { Spacing } from '@/constants/theme';
 import { useListing } from '@/hooks/use-listings';
 import { useOrders, type OrderItem } from '@/hooks/use-rentals';
@@ -49,6 +50,14 @@ const keyOf = (item: OrderItem) => (item.kind === 'rental' ? `r-${item.rental.id
 
 /** Your orders: what you're renting or buying, and what you're lending or selling. */
 export default function OrdersScreen() {
+  return (
+    <GuestGate title="My Orders" message="Log in to borrow and buy.">
+      <OrdersScreenContent />
+    </GuestGate>
+  );
+}
+
+function OrdersScreenContent() {
   const user = useCurrentUser();
   const theme = useTheme();
   const [side, setSide] = useState<Side>('Rent/Buy');

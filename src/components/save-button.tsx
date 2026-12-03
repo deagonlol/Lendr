@@ -4,6 +4,7 @@ import { Pressable, StyleSheet } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useSaveState } from '@/hooks/use-saves';
+import { requireSignIn } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
 import { toggleSave } from '@/lib/data/saves';
 
@@ -20,7 +21,7 @@ export function SaveButton({ listingId, variant = 'overlay' }: SaveButtonProps) 
 
   return (
     <Pressable
-      onPress={() => toggleSave(listingId)}
+      onPress={() => requireSignIn('Log in to save favorites.') && toggleSave(listingId)}
       accessibilityRole="button"
       accessibilityState={{ selected: isSaved }}
       accessibilityLabel={isSaved ? 'Unsave' : 'Save'}

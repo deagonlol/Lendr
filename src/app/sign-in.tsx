@@ -1,7 +1,7 @@
-import { Link } from 'expo-router';
+import { Link, router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AuthForm } from '@/components/auth-form';
 import { TextField } from '@/components/text-field';
@@ -9,9 +9,6 @@ import { ThemedText } from '@/components/themed-text';
 import { Wordmark } from '@/components/wordmark';
 import { Fonts, Spacing } from '@/constants/theme';
 import { AuthError, ConfirmEmailError, signIn } from '@/lib/data/auth';
-
-const TEST_EMAIL = 'alex.damtest@utexas.edu';
-const TEST_PASSWORD = 'damfashion';
 
 export default function SignInScreen() {
   const [email, setEmail] = useState('');
@@ -74,9 +71,14 @@ export default function SignInScreen() {
               </ThemedText>
             </Link>
           </ThemedText>
-          <ThemedText type="small" themeColor="textSecondary">
-            Test account: {TEST_EMAIL} / {TEST_PASSWORD}
-          </ThemedText>
+          <Pressable onPress={keepBrowsing} accessibilityRole="link" hitSlop={8}>
+            <ThemedText type="small" themeColor="textSecondary">
+              Just looking?{' '}
+              <ThemedText type="smallBold" themeColor="accent">
+                Browse without an account
+              </ThemedText>
+            </ThemedText>
+          </Pressable>
         </View>
       }>
       <TextField
@@ -102,6 +104,12 @@ export default function SignInScreen() {
       />
     </AuthForm>
   );
+}
+
+/** Back to where the guest was, or the home feed if they opened log in directly. */
+function keepBrowsing() {
+  if (router.canGoBack()) router.back();
+  else router.replace('/');
 }
 
 const styles = StyleSheet.create({

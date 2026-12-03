@@ -6,6 +6,7 @@ import { ProfileButton } from '@/components/profile-button';
 import { ThemedText } from '@/components/themed-text';
 import { Wordmark } from '@/components/wordmark';
 import { Spacing } from '@/constants/theme';
+import { useIsGuest } from '@/hooks/use-session';
 
 type TabHeaderProps = {
   title: string;
@@ -19,6 +20,7 @@ type TabHeaderProps = {
  * bar. One component so the title, icons, and search bar sit in exactly the same place everywhere.
  */
 export function TabHeader({ title, children, style }: TabHeaderProps) {
+  const guest = useIsGuest();
   return (
     <View style={[styles.header, style]}>
       <View style={styles.titleRow}>
@@ -33,7 +35,7 @@ export function TabHeader({ title, children, style }: TabHeaderProps) {
           </ThemedText>
         )}
         <View style={styles.actions}>
-          <NotificationsButton />
+          {guest ? null : <NotificationsButton />}
           <ProfileButton />
         </View>
       </View>

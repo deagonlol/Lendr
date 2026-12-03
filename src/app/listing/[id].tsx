@@ -21,7 +21,7 @@ import { useListing } from '@/hooks/use-listings';
 import { useRentals } from '@/hooks/use-rentals';
 import { useSales } from '@/hooks/use-sales';
 import { useListingReviews } from '@/hooks/use-reviews';
-import { useCurrentUser } from '@/hooks/use-session';
+import { requireSignIn, useCurrentUser } from '@/hooks/use-session';
 import { useShelves } from '@/hooks/use-shelves';
 import { useTheme } from '@/hooks/use-theme';
 import { useUser, useUserStats } from '@/hooks/use-users';
@@ -146,7 +146,7 @@ export default function ListingDetailScreen() {
           ) : (
             <Button
               title={`Buy for ${formatPrice(listing.salePrice!)}`}
-              onPress={() => router.push(`/buy/${listing.id}`)}
+              onPress={() => requireSignIn('Log in to buy this.') && router.push(`/buy/${listing.id}`)}
             />
           )
         ) : null}
@@ -160,7 +160,7 @@ export default function ListingDetailScreen() {
           <Button
             title="Rent"
             variant={canBuy ? 'outline' : 'primary'}
-            onPress={() => router.push(`/request/${listing.id}`)}
+            onPress={() => requireSignIn('Log in to rent this.') && router.push(`/request/${listing.id}`)}
           />
         ) : null}
       </>
@@ -203,7 +203,7 @@ export default function ListingDetailScreen() {
             </Pressable>
             <SaveButton listingId={listing.id} variant="inline" />
             <Pressable
-              onPress={() => router.push(`/add-to-shelf/${listing.id}`)}
+              onPress={() => requireSignIn('Log in to make shelves.') && router.push(`/add-to-shelf/${listing.id}`)}
               accessibilityRole="button"
               accessibilityLabel={onShelves > 0 ? `On ${onShelves} of your shelves. Change shelves` : 'Add to shelf'}
               hitSlop={8}
