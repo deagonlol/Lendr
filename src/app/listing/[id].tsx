@@ -171,7 +171,10 @@ export default function ListingDetailScreen() {
     <ThemedView style={styles.container}>
       <Stack.Screen options={{ title: listing.title }} />
       <ScrollView contentContainerStyle={styles.content} contentInsetAdjustmentBehavior="automatic">
-        <PhotoCarousel uris={listing.imageUris} label={listing.title} />
+        <View style={styles.photos}>
+          <PhotoCarousel uris={listing.imageUris} label={listing.title}>
+          </PhotoCarousel>
+        </View>
         <View style={styles.body}>
           <View style={styles.titleRow}>
             <ThemedText style={[styles.title, styles.flex]}>{listing.title}</ThemedText>
@@ -434,11 +437,35 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: Spacing.two,
   },
-  shelfButton: {
-    borderWidth: 1,
-    borderRadius: 999,
+  photos: {
     paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.one,
+    paddingTop: Spacing.two,
+  },
+  shelfButton: {
+    position: 'absolute',
+    right: Spacing.three,
+    bottom: Spacing.three,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  shelfCount: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    minWidth: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    paddingHorizontal: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  shelfCountText: {
+    fontSize: 11,
+    lineHeight: 14,
   },
   tag: {
     borderWidth: 1,
