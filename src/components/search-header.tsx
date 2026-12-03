@@ -236,7 +236,7 @@ function MenuOption({ icon, label, onPress }: MenuOptionProps) {
       accessibilityRole="button"
       style={({ pressed }) => [styles.menuOption, pressed && styles.pressed]}>
       <SymbolView name={icon} tintColor={theme.accent} size={18} />
-      <ThemedText type="small">{label}</ThemedText>
+      <ThemedText type="smallBold">{label}</ThemedText>
     </Pressable>
   );
 }

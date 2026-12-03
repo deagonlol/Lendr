@@ -12,11 +12,18 @@ import { deleteAllPhotos, ownPrivatePhotoPaths, removePrivatePhotos, uploadPhoto
 import { toUser, unwrap, type ProfileRow } from './rows';
 import { endSession, getCurrentUserId, getSessionSnapshot, startSession } from './session';
 import { createStore } from './store';
-import { clearAppData, loadAppData, startLiveUpdates } from './sync';
+import { clearAppData, loadAppData, loadGuestData, startLiveUpdates } from './sync';
 import { MAX_BIO_LENGTH, type User } from './types';
 import { getUserSnapshot, putUser } from './users';
 
-export { getCurrentUserId, getLastSignedInUserSnapshot, getSessionSnapshot, subscribeToSession } from './session';
+export {
+  getCurrentUserId,
+  getSessionSnapshot,
+  getViewerSnapshot,
+  GUEST,
+  isGuest,
+  subscribeToSession,
+} from './session';
 
 export const MIN_PASSWORD_LENGTH = 8;
 
@@ -63,9 +70,11 @@ export async function restoreSession() {
   try {
     const { data } = await supabase.auth.getSession();
     if (data.session) await enterApp(data.session.user);
+    else await browseAsGuest();
   } catch {
     // Banned, offline, or the saved session expired: start signed out.
     clearAppData();
+    void browseAsGuest();
   } finally {
     authReadyStore.set(true);
   }
@@ -76,8 +85,18 @@ supabase.auth.onAuthStateChange((event) => {
   if (event === 'SIGNED_OUT' && getSessionSnapshot()) {
     clearAppData();
     endSession();
+    void browseAsGuest();
   }
 });
+
+/** Loads the listings guests can browse. Never throws: an empty feed beats a crash. */
+async function browseAsGuest() {
+  try {
+    await loadGuestData();
+  } catch {
+    // Offline, or the guest-browsing migration isn't applied: the feed stays empty.
+  }
+}
 
 export async function signIn(email: string, password: string): Promise<User> {
   if (!isUtexasEmail(email)) {
@@ -249,4 +268,5 @@ export async function signOut() {
   endSession();
   clearAppData();
   await supabase.auth.signOut();
+  void browseAsGuest();
 }

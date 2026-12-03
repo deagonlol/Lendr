@@ -12,6 +12,7 @@ import { ShelfCard } from '@/components/shelf-card';
 import { TabHeader } from '@/components/tab-header';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { GuestGate } from '@/components/guest-gate';
 import { Spacing } from '@/constants/theme';
 import { useListingsByOwner } from '@/hooks/use-listings';
 import { useSavedListings } from '@/hooks/use-saves';
@@ -28,6 +29,14 @@ type ClosetView = (typeof VIEWS)[number];
  * is what you collect: an "All saved" shelf of everything you hearted, then the shelves you make.
  */
 export default function ClosetScreen() {
+  return (
+    <GuestGate title="My Closet" message="Log in to list your clothes and save favorites.">
+      <ClosetScreenContent />
+    </GuestGate>
+  );
+}
+
+function ClosetScreenContent() {
   const user = useCurrentUser();
   const saved = useSavedListings(user.id);
   const mine = useListingsByOwner(user.id);

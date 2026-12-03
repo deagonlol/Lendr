@@ -13,6 +13,7 @@ import { useListingsByOwner } from '@/hooks/use-listings';
 import { useBlockState } from '@/hooks/use-moderation';
 import { useReviewsAbout } from '@/hooks/use-reviews';
 import { useCurrentUser } from '@/hooks/use-session';
+import { isGuest } from '@/lib/data/auth';
 import { useUser } from '@/hooks/use-users';
 import { blockUser, unblockUser } from '@/lib/data/moderation';
 
@@ -47,7 +48,7 @@ export default function UserProfileScreen() {
             : `You can’t interact with ${firstName}.`}
         </ThemedText>
       ) : null}
-      {viewer.id !== user.id ? (
+      {viewer.id !== user.id && !isGuest(viewer) ? (
         <View style={styles.actions}>
           <Pressable
             onPress={() => router.push({ pathname: '/report/[userId]', params: { userId: user.id } })}

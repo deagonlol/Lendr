@@ -53,6 +53,7 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "test": "jest",
+    "deploy:web": "node scripts/deploy-web.mjs",
     "test:watch": "jest --watchAll"
   },
   "jest": {

@@ -8,15 +8,23 @@ import type { User } from './types';
 export class NotSignedInError extends Error {}
 
 const sessionStore = createStore<User | null>(null);
-/** Kept after sign-out so screens re-rendering before the auth guard removes them don't crash. */
-let lastSignedInUser: User | null = null;
+
+/**
+ * Stands in for the viewer when nobody is signed in, so browse screens work for guests. Its id
+ * matches no one, so nothing reads as theirs. Actions check isGuest() and ask them to log in.
+ */
+export const GUEST: User = { id: '', name: 'Guest', email: '', joinedAt: '1970-01-01T00:00:00Z', pickupWindows: [] };
+
+export function isGuest(user: User) {
+  return user === GUEST;
+}
 
 export const subscribeToSession = sessionStore.subscribe;
 export const getSessionSnapshot = sessionStore.get;
-export const getLastSignedInUserSnapshot = () => sessionStore.get() ?? lastSignedInUser;
+/** The signed-in user, or GUEST. */
+export const getViewerSnapshot = () => sessionStore.get() ?? GUEST;
 
 export function startSession(user: User) {
-  lastSignedInUser = user;
   sessionStore.set(user);
 }
 

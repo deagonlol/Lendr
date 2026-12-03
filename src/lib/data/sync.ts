@@ -53,6 +53,7 @@ import { setReads } from './reads';
 import { putRentalPhoto, setRentalPhotos } from './rental-photos';
 import { setSaves } from './saves';
 import { setShelves } from './shelves';
+import { getSessionSnapshot } from './session';
 import { setUsers } from './users';
 
 let channel: RealtimeChannel | null = null;
@@ -133,6 +134,24 @@ export async function loadAppData(userId: string, email: string) {
     unwrap(overturned) ?? [];
   setOverturned(overturnedRows.map((row) => overturnedKey(row.user_id, row.source, row.ref_id)));
   setAppeals(unwrap(appeals).map(toAppeal));
+}
+
+/**
+ * Loads what guests can browse: live listings, save counts, and each person's name and photo
+ * (see 20261203000000_guest_browsing.sql). Does nothing if someone signs in meanwhile.
+ */
+export async function loadGuestData() {
+  const [profiles, listings, saveCounts] = await Promise.all([
+    supabase.from('profiles').select('id, name, avatar_url, created_at'),
+    supabase.from('listings').select().returns<ListingRow[]>(),
+    supabase.rpc('save_counts'),
+  ]);
+  if (getSessionSnapshot()) return;
+  const profileRows = unwrap(profiles) as Pick<ProfileRow, 'id' | 'name' | 'avatar_url' | 'created_at'>[];
+  setUsers(profileRows.map((row) => toUser({ ...row, bio: '', role: null })));
+  setListings(unwrap(listings).map(toListing));
+  const countRows: { listing_id: string; count: number }[] = unwrap(saveCounts) ?? [];
+  setSaves([], Object.fromEntries(countRows.map((row) => [row.listing_id, Number(row.count)])));
 }
 
 /** Streams new chats, messages, and borrow changes. Database policies limit it to the user's own. */

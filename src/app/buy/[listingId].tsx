@@ -55,7 +55,7 @@ export default function BuyScreen() {
           <ThemedText type="small" themeColor="textSecondary">
             The seller accepts or declines. If they accept, the item is marked sold.
           </ThemedText>
-          <PriceBreakdown role="payer" label="Item price" price={salePrice(listing.salePrice)} />
+          <PriceBreakdown kind="sale" role="payer" label="Item price" price={salePrice(listing.salePrice)} />
           {error ? (
             <ThemedText type="small" themeColor="danger" accessibilityLiveRegion="polite">
               {error}

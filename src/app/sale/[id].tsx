@@ -104,6 +104,7 @@ export default function SaleScreen() {
 
         {sale.status !== 'declined' && sale.status !== 'cancelled' ? (
           <PriceBreakdown
+            kind="sale"
             role={role === 'borrower' ? 'payer' : 'payee'}
             label="Item price"
             price={salePrice(sale.price)}

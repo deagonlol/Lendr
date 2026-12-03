@@ -260,13 +260,14 @@ export default function RequestBorrowScreen() {
             <ThemedText style={styles.heading}>Total cost</ThemedText>
             {range ? (
               <PriceBreakdown
+                kind="rental"
                 role="payer"
                 label={`${formatPrice(dayPrice)}/day × ${days} ${days === 1 ? 'day' : 'days'}`}
                 price={rentalPrice(dayPrice, days)}
               />
             ) : (
               <ThemedText type="small" themeColor="textSecondary">
-                Pick dates to see the price per day × days renting, plus Lendr’s service fee.
+                Pick dates to see the price per day × days renting, plus Lendr’s fees.
               </ThemedText>
             )}
             <View style={[styles.feeRow, { borderColor: theme.border }]}>

@@ -196,18 +196,22 @@ describe('missing-item fee', () => {
     expect(replacementValueFor({ pricePerDay: 10, salePrice: 80, replacementValue: 150 })).toBe(80);
   });
 
-  it("is the lender's value otherwise, with no cap", () => {
+  it("is the lender's value otherwise, up to 10x the daily rate", () => {
     expect(replacementValueFor({ pricePerDay: 10, replacementValue: 80 })).toBe(80);
-    expect(replacementValueFor({ pricePerDay: 10, replacementValue: 500 })).toBe(500);
+    expect(replacementValueFor({ pricePerDay: 10, replacementValue: 100 })).toBe(100);
+    // Set before the cap came back: borrowers see the capped fee.
+    expect(replacementValueFor({ pricePerDay: 10, replacementValue: 500 })).toBe(100);
   });
 
   it('defaults to 10x the daily rate for listings made before the fee existed', () => {
     expect(replacementValueFor({ pricePerDay: 10 })).toBe(100);
   });
 
-  it('must be above the daily rate', () => {
+  it('must be above the daily rate and at most 10x it', () => {
     expect(replacementValueError(80, 10)).toBeNull();
-    expect(replacementValueError(5000, 10)).toBeNull();
+    expect(replacementValueError(100, 10)).toBeNull();
+    expect(replacementValueError(100.01, 10)).toContain('at most 10×');
+    expect(replacementValueError(5000, 10)).toContain('$100');
     expect(replacementValueError(10, 10)).not.toBeNull();
     expect(replacementValueError(Number.NaN, 10)).not.toBeNull();
   });

@@ -47,3 +47,6 @@ example
 .vscode
 # Python
 __pycache__/
+
+# Vercel project link (scripts/deploy-web.mjs copies it into dist)
+.vercel
