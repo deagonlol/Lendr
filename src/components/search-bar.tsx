@@ -75,6 +75,9 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
+    // A web text box won't shrink below its default width otherwise, which pushes the camera and
+    // filter buttons out of the bar on phone-width screens.
+    minWidth: 0,
     paddingVertical: Spacing.two,
     fontFamily: Fonts.body,
     fontSize: 16,

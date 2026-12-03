@@ -9,6 +9,8 @@ export const Colors = {
   background: '#0F0F0F',
   backgroundElement: '#292929',
   backgroundSelected: '#3A3A3A',
+  /** Cards that sit on the black background, e.g. the request banner on Orders. */
+  backgroundCard: '#1E1E1E',
   border: '#292929',
   accent: '#9BA215',
   onAccent: '#0F0F0F',
