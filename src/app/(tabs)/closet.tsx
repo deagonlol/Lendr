@@ -107,10 +107,11 @@ function ClosetScreenContent() {
             )}
             ListHeaderComponent={
               <View style={styles.shelvesHeader}>
-                <Button title="+ New shelf" onPress={() => router.push('/shelf/name')} style={styles.newShelf} />
                 <ThemedText type="small" themeColor="textSecondary">
                   Everything you heart lands on All saved. Make more shelves to group pieces into looks for an event.
                 </ThemedText>
+                {/* Under the text and full width, the same as "+ List an item" on the Rack. */}
+                <Button title="+ New shelf" onPress={() => router.push('/shelf/name')} />
               </View>
             }
             columnWrapperStyle={styles.row}
@@ -135,11 +136,7 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
   },
   shelvesHeader: {
-    gap: Spacing.two,
-  },
-  newShelf: {
-    alignSelf: 'flex-end',
-    paddingVertical: Spacing.two,
+    gap: Spacing.three,
   },
   list: {
     paddingHorizontal: Spacing.three,

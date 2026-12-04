@@ -9,7 +9,7 @@ import { READABLE_WIDTH } from '@/hooks/use-wide';
 
 /**
  * How each screen lays out in a laptop browser window:
- * - full: the whole window, no sidebar (the tour, the loading lab).
+ * - full: the whole window, no sidebar (the tour).
  * - auth: log in and sign up, as a centered column, no sidebar.
  * - dialog: a centered card over the dimmed screen underneath; click outside or Esc to close.
  * - tabs: the five tabs, next to the sidebar.
@@ -20,7 +20,6 @@ type Kind = 'full' | 'auth' | 'dialog' | 'tabs' | 'wide' | 'readable';
 
 const KINDS: Record<string, Kind> = {
   tour: 'full',
-  'loading-lab': 'full',
   'sign-in': 'auth',
   'sign-up': 'auth',
   'forgot-password': 'auth',
