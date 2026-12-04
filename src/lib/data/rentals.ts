@@ -400,6 +400,15 @@ export function ordersFor(
   };
 }
 
+/**
+ * A confirmed borrow whose pickup day ended without a handoff. Nothing moves it on by itself: the
+ * two people confirm the pickup or report a no-show, so screens say the day passed instead of
+ * "scheduled".
+ */
+export function isPickupPassed(rental: Rental, today: string) {
+  return rental.status === 'accepted' && rental.startDate < today;
+}
+
 /** A request still waiting for an answer after its pickup day passed. It can't be accepted. */
 export function isExpiredRequest(rental: Rental, today: string) {
   return rental.status === 'requested' && rental.startDate < today;
@@ -438,6 +447,9 @@ export function orderStage(rental: Rental, now: Date, role: 'borrower' | 'lender
         step: 1,
       };
     case 'accepted':
+      if (isPickupPassed(rental, toDateString(now))) {
+        return { status: 'Pickup day passed', tone: 'danger', next: pickup, step: 2 };
+      }
       return { status: 'Awaiting pickup', tone: 'accent', next: pickup, step: 2 };
     case 'picked_up': {
       const late = daysOverdue(rental, now);

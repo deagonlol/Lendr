@@ -21,6 +21,7 @@ import {
   isOverdue,
   lendCount,
   orderStage,
+  isPickupPassed,
   orderStatus,
   pickRange,
   dragRange,
@@ -330,6 +331,17 @@ describe('orders', () => {
     });
     expect(orderStage(rental({ status: 'returned' }), now, 'borrower')).toMatchObject({ step: 4, next: null });
     expect(orderStage(rental({ status: 'no_show' }), now, 'borrower').step).toBeNull();
+  });
+
+  it('says a confirmed pickup day has passed once it ends without a handoff', () => {
+    const now = local('2026-10-20T10:00:00');
+    expect(orderStage(rental({ status: 'accepted', startDate: '2026-10-19' }), now, 'borrower')).toMatchObject({
+      status: 'Pickup day passed',
+      tone: 'danger',
+      step: 2,
+    });
+    expect(isPickupPassed(rental({ status: 'accepted', startDate: '2026-10-20' }), '2026-10-20')).toBe(false);
+    expect(isPickupPassed(rental({ status: 'picked_up', startDate: '2026-10-18' }), '2026-10-20')).toBe(false);
   });
 
   it('shows each side only the code it hands over', () => {

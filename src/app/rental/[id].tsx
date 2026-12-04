@@ -16,7 +16,7 @@ import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
-import { useListing } from '@/hooks/use-listings';
+import { useOrderListing } from '@/hooks/use-listings';
 import { useNow } from '@/hooks/use-now';
 import { useOpenProposal } from '@/hooks/use-proposals';
 import { useRental } from '@/hooks/use-rentals';
@@ -37,6 +37,7 @@ import {
   declineRequest,
   formatRemainingTime,
   isExpiredRequest,
+  isPickupPassed,
   ISSUE_REPORT_WINDOW_HOURS,
   LENDER_LOST_REPORT_DAYS,
   rentalDays,
@@ -63,7 +64,7 @@ const STEPS: { status: RentalStatus; label: string }[] = [
 export default function RentalScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const rental = useRental(id);
-  const listing = useListing(rental?.listingId);
+  const listing = useOrderListing(rental?.listingId);
   const user = useCurrentUser();
   const now = useNow();
   const theme = useTheme();
@@ -120,7 +121,11 @@ export default function RentalScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      <Stack.Screen options={{ title: STATUS_LABELS[rental.status] }} />
+      <Stack.Screen
+        options={{
+          title: isPickupPassed(rental, toDateString(now)) ? 'Pickup day passed' : STATUS_LABELS[rental.status],
+        }}
+      />
       <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView
           contentContainerStyle={styles.content}

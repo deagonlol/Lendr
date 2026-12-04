@@ -6,7 +6,7 @@
 import type { RealtimeChannel } from '@supabase/supabase-js';
 
 import { supabase } from '../supabase';
-import { reloadListing, setListings } from './listings';
+import { reloadListing, setListings, setOrderListings } from './listings';
 import { putConversation, putMessage, setConversations, setMessages } from './messages';
 import { overturnedKey, setBlocks, setOverturned, setReports } from './moderation';
 import { putRentalRow, setRentals } from './rentals';
@@ -83,6 +83,7 @@ export async function loadAppData(userId: string, email: string) {
     reads,
     appeals,
     overturned,
+    orderListings,
   ] = await Promise.all([
     supabase.from('profiles').select().returns<ProfileRow[]>(),
     supabase.from('listings').select().returns<ListingRow[]>(),
@@ -109,10 +110,14 @@ export async function loadAppData(userId: string, email: string) {
       .returns<{ conversation_id: string; last_read_at: string }[]>(),
     supabase.from('appeals').select().returns<AppealRow[]>(),
     supabase.rpc('overturned_strikes'),
+    supabase.rpc('order_listings'),
   ]);
 
   setUsers(unwrap(profiles).map((row) => toUser(row, row.id === userId ? email : '')));
   setListings(unwrap(listings).map(toListing));
+  // Missing until the order listings migration has run; orders then just say "item".
+  const orderListingRows: ListingRow[] = orderListings.error ? [] : (orderListings.data ?? []);
+  setOrderListings(orderListingRows.map(toListing));
   const codeRows = unwrap(codes);
   const rentalRows: RentalRow[] = unwrap(rentals);
   setRentals(rentalRows.map((row) => toRental(row, codeRows)));
@@ -201,6 +206,7 @@ export function clearAppData() {
   stopLiveUpdates();
   setUsers([]);
   setListings([]);
+  setOrderListings([]);
   setRentals([]);
   setSales([]);
   setConversations([]);

@@ -11,7 +11,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { GuestGate } from '@/components/guest-gate';
 import { Spacing } from '@/constants/theme';
-import { useListing } from '@/hooks/use-listings';
+import { useOrderListing } from '@/hooks/use-listings';
 import { useOrders, type OrderItem } from '@/hooks/use-rentals';
 import { useCurrentUser } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
@@ -141,7 +141,7 @@ function OrdersScreenContent() {
 function RequestBanner({ first, count, onReview }: { first: OrderItem; count: number; onReview: () => void }) {
   const theme = useTheme();
   const listingId = first.kind === 'rental' ? first.rental.listingId : first.sale.listingId;
-  const listing = useListing(listingId);
+  const listing = useOrderListing(listingId);
   const asker = useUser(first.kind === 'rental' ? first.rental.borrowerId : first.sale.buyerId);
   const want = first.kind === 'rental' ? 'wants to borrow' : 'wants to buy';
   const title = `${count} request${count === 1 ? '' : 's'} waiting`;

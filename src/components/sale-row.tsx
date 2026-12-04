@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
-import { useListing } from '@/hooks/use-listings';
+import { useOrderListing } from '@/hooks/use-listings';
 import type { SaleActivity } from '@/hooks/use-sales';
 import { useTheme } from '@/hooks/use-theme';
 import { useUser } from '@/hooks/use-users';
@@ -14,7 +14,7 @@ import { formatPrice } from '@/lib/format';
 export function SaleRow({ item }: { item: SaleActivity }) {
   const theme = useTheme();
   const { sale, role, needsAction } = item;
-  const listing = useListing(sale.listingId);
+  const listing = useOrderListing(sale.listingId);
   const other = useUser(role === 'borrower' ? sale.sellerId : sale.buyerId);
 
   return (

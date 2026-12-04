@@ -11,7 +11,7 @@ import { PriceBreakdown } from '@/components/price-breakdown';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
-import { useListing } from '@/hooks/use-listings';
+import { useOrderListing } from '@/hooks/use-listings';
 import { useSale } from '@/hooks/use-sales';
 import { useCurrentUser } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
@@ -34,7 +34,7 @@ const STATUS_LABELS: Record<SaleStatus, string> = {
 export default function SaleScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const sale = useSale(id);
-  const listing = useListing(sale?.listingId);
+  const listing = useOrderListing(sale?.listingId);
   const user = useCurrentUser();
   const theme = useTheme();
   const role = sale?.buyerId === user.id ? 'borrower' : sale?.sellerId === user.id ? 'lender' : null;

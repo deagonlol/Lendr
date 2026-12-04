@@ -7,7 +7,7 @@ import { Pressable, Share, StyleSheet, View } from 'react-native';
 import { Button } from '@/components/button';
 import { ThemedText } from '@/components/themed-text';
 import { Fonts, Spacing } from '@/constants/theme';
-import { useListing } from '@/hooks/use-listings';
+import { useOrderListing } from '@/hooks/use-listings';
 import { useNow } from '@/hooks/use-now';
 import { useOpenProposal } from '@/hooks/use-proposals';
 import { useTheme } from '@/hooks/use-theme';
@@ -23,7 +23,7 @@ type Tone = 'accent' | 'danger' | 'muted';
 
 /** One borrow on the Orders tab: the item, who it's with, a step tracker, the handoff code, and chat. */
 export function OrderCard({ rental, role }: { rental: Rental; role: Role }) {
-  const listing = useListing(rental.listingId);
+  const listing = useOrderListing(rental.listingId);
   const otherId = role === 'borrower' ? rental.lenderId : rental.borrowerId;
   const other = useUser(otherId);
   const now = useNow();
@@ -83,7 +83,7 @@ export function OrderCard({ rental, role }: { rental: Rental; role: Role }) {
 
 /** One buy request on the Orders tab, styled like a borrow but without the tracker. */
 export function SaleOrderCard({ sale, role }: { sale: Sale; role: Role }) {
-  const listing = useListing(sale.listingId);
+  const listing = useOrderListing(sale.listingId);
   const otherId = role === 'borrower' ? sale.sellerId : sale.buyerId;
   const other = useUser(otherId);
   const otherLabel = role === 'borrower' ? 'Seller' : 'Buyer';
@@ -167,7 +167,7 @@ function CardFrame({
   tracker,
 }: CardFrameProps) {
   const theme = useTheme();
-  const listing = useListing(listingId);
+  const listing = useOrderListing(listingId);
   const [error, setError] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
 

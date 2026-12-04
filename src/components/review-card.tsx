@@ -8,7 +8,7 @@ import { Stars } from '@/components/star-rating';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
-import { useListing } from '@/hooks/use-listings';
+import { useOrderListing } from '@/hooks/use-listings';
 import { useRental } from '@/hooks/use-rentals';
 import { useTheme } from '@/hooks/use-theme';
 import { useUser } from '@/hooks/use-users';
@@ -28,7 +28,7 @@ export function ReviewCard({ review, canReply = false }: ReviewCardProps) {
   const reviewer = useUser(review.reviewerId);
   const reviewee = useUser(review.revieweeId);
   const rental = useRental(review.rentalId);
-  const listing = useListing(rental?.listingId);
+  const listing = useOrderListing(rental?.listingId);
   const [replying, setReplying] = useState(false);
   const [replyText, setReplyText] = useState('');
 

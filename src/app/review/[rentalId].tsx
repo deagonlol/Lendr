@@ -11,7 +11,7 @@ import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
-import { useListing } from '@/hooks/use-listings';
+import { useOrderListing } from '@/hooks/use-listings';
 import { useRental } from '@/hooks/use-rentals';
 import { useCurrentUser } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
@@ -25,7 +25,7 @@ const RATING_WORDS = ['', 'Poor', 'Not great', 'Okay', 'Good', 'Great'];
 export default function ReviewScreen() {
   const { rentalId } = useLocalSearchParams<{ rentalId: string }>();
   const rental = useRental(rentalId);
-  const listing = useListing(rental?.listingId);
+  const listing = useOrderListing(rental?.listingId);
   const user = useCurrentUser();
   const theme = useTheme();
   const revieweeRole = rental?.borrowerId === user.id ? 'lender' : 'borrower';

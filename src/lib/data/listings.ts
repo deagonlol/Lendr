@@ -19,6 +19,17 @@ export const subscribeToListings = listingsStore.subscribe;
 /** Synchronous snapshot for useSyncExternalStore. */
 export const getListingsSnapshot = listingsStore.get;
 
+/**
+ * Listings behind this person's own borrows and sales that browsing can't see (deleted, or paused by
+ * their owner). Only for showing past orders and notifications; never searched or opened as a page.
+ */
+const orderListingsStore = createStore<Listing[]>([]);
+export const subscribeToOrderListings = orderListingsStore.subscribe;
+export const getOrderListingsSnapshot = orderListingsStore.get;
+export function setOrderListings(listings: Listing[]) {
+  orderListingsStore.set(listings);
+}
+
 /** Called by sync.ts with every visible listing. Kept newest first. */
 export function setListings(listings: Listing[]) {
   listingsStore.set([...listings].sort((a, b) => b.createdAt.localeCompare(a.createdAt)));

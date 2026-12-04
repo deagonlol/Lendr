@@ -4,10 +4,11 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
-import { useListing } from '@/hooks/use-listings';
+import { useOrderListing } from '@/hooks/use-listings';
 import type { ActivityItem } from '@/hooks/use-rentals';
 import { useTheme } from '@/hooks/use-theme';
 import { useUser } from '@/hooks/use-users';
+import { isPickupPassed, toDateString } from '@/lib/data/rentals';
 import type { RentalStatus } from '@/lib/data/types';
 import { formatDateRange, formatPricePerDay } from '@/lib/format';
 
@@ -26,7 +27,7 @@ export const STATUS_LABELS: Record<RentalStatus, string> = {
 export function RentalRow({ item }: { item: ActivityItem }) {
   const theme = useTheme();
   const { rental, role, needsAction } = item;
-  const listing = useListing(rental.listingId);
+  const listing = useOrderListing(rental.listingId);
   const other = useUser(role === 'borrower' ? rental.lenderId : rental.borrowerId);
   const urgent = needsAction?.startsWith('Overdue') ?? false;
 
@@ -54,7 +55,8 @@ export function RentalRow({ item }: { item: ActivityItem }) {
           type="smallBold"
           themeColor={urgent ? 'danger' : needsAction ? 'accent' : 'textSecondary'}
           numberOfLines={1}>
-          {needsAction ?? STATUS_LABELS[rental.status]}
+          {needsAction ??
+            (isPickupPassed(rental, toDateString(new Date())) ? 'Pickup day passed' : STATUS_LABELS[rental.status])}
         </ThemedText>
       </View>
       <ThemedText themeColor="textSecondary">›</ThemedText>
