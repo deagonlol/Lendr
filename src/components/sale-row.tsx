@@ -34,9 +34,9 @@ export function SaleRow({ item }: { item: SaleActivity }) {
           {listing?.title ?? 'Item'}
         </ThemedText>
         <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-          {role === 'borrower' ? 'From' : 'To'} {other?.name ?? 'someone'} · {formatPrice(sale.price)} to buy
+          {role === 'borrower' ? 'From' : 'To'} {other?.name ?? 'someone'} · {formatPrice(sale.price)}
         </ThemedText>
-        <ThemedText type="smallBold" themeColor={needsAction && needsAction !== 'Sold' ? 'accent' : 'textSecondary'} numberOfLines={1}>
+        <ThemedText type="smallBold" themeColor={needsAction && needsAction !== 'Sold' && needsAction !== 'Bought' ? 'accent' : 'textSecondary'} numberOfLines={1}>
           {needsAction ?? 'Buy request'}
         </ThemedText>
       </View>

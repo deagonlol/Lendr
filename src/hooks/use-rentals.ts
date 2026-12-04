@@ -54,7 +54,8 @@ export function useOrders(userId: string, role: 'borrower' | 'lender', query = '
     const saleLists = saleOrdersFor(
       sales.filter((sale) => matches(sale.listingId, role === 'borrower' ? sale.sellerId : sale.buyerId)),
       userId,
-      role === 'borrower' ? 'buyer' : 'seller'
+      role === 'borrower' ? 'buyer' : 'seller',
+      toDateString(new Date())
     );
     const merge = (list: 'active' | 'past' | 'requests'): OrderItem[] => [
       ...rentalLists[list].map((rental) => ({ kind: 'rental' as const, rental })),

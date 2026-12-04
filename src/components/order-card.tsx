@@ -13,9 +13,10 @@ import { useOpenProposal } from '@/hooks/use-proposals';
 import { useTheme } from '@/hooks/use-theme';
 import { useUser } from '@/hooks/use-users';
 import { getOrCreateConversation } from '@/lib/data/messages';
-import { codeToShow, ORDER_STEPS, orderStage, rentalDays } from '@/lib/data/rentals';
+import { codeToShow, ORDER_STEPS, orderStage, rentalDays, toDateString } from '@/lib/data/rentals';
+import { isExpiredSale, isSaleDone } from '@/lib/data/sales';
 import type { Rental, Sale } from '@/lib/data/types';
-import { formatDateRange, formatPrice } from '@/lib/format';
+import { formatDateRange, formatDay, formatPrice, formatTime } from '@/lib/format';
 
 type Role = 'borrower' | 'lender';
 type Tone = 'accent' | 'danger' | 'muted';
@@ -86,14 +87,20 @@ export function SaleOrderCard({ sale, role }: { sale: Sale; role: Role }) {
   const otherId = role === 'borrower' ? sale.sellerId : sale.buyerId;
   const other = useUser(otherId);
   const otherLabel = role === 'borrower' ? 'Seller' : 'Buyer';
-  const open = sale.status === 'requested';
-  const status = open
-    ? role === 'lender'
-      ? 'Wants to buy it'
-      : 'Waiting for the seller'
-    : role === 'lender'
-      ? 'Sold'
-      : 'Bought';
+  const expired = isExpiredSale(sale, toDateString(new Date()));
+  const open = sale.status === 'requested' && !expired;
+  const pickup = sale.status === 'accepted' && !isSaleDone(sale);
+  const status = expired
+    ? 'Expired'
+    : open
+      ? role === 'lender'
+        ? 'Wants to buy it'
+        : 'Waiting for the seller'
+      : pickup
+        ? 'Pickup'
+        : role === 'lender'
+          ? 'Sold'
+          : 'Bought';
   const openDetail = () => router.push(`/sale/${sale.id}`);
 
   return (
@@ -104,15 +111,25 @@ export function SaleOrderCard({ sale, role }: { sale: Sale; role: Role }) {
       onOpen={openDetail}
       menuExtras={[{ label: 'Request details', onPress: openDetail }]}
       otherLabel={otherLabel}
-      primary={open && role === 'lender' ? { title: 'Review', onPress: openDetail } : undefined}
+      primary={
+        open && role === 'lender'
+          ? { title: 'Review', onPress: openDetail }
+          : pickup
+            ? { title: role === 'lender' ? 'Show code' : 'Enter code', onPress: openDetail }
+            : undefined
+      }
       summary={
         <OrderSummary
           title={listing?.title ?? 'Item'}
           imageUri={listing?.imageUris[0]}
           person={`${otherLabel}: ${other?.name ?? 'Unknown'}`}
-          detail={`${formatPrice(sale.price)} to buy`}
+          detail={
+            sale.pickupDate && (open || pickup)
+              ? `${formatPrice(sale.price)} · ${formatDay(sale.pickupDate)}${sale.pickupTime ? `, ${formatTime(sale.pickupTime)}` : ''}`
+              : formatPrice(sale.price)
+          }
           status={status}
-          tone={open && role === 'lender' ? 'accent' : 'muted'}
+          tone={(open && role === 'lender') || pickup ? 'accent' : 'muted'}
           next={null}
         />
       }

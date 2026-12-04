@@ -1,6 +1,7 @@
 import { useMemo, useSyncExternalStore } from 'react';
 
-import { getSalesSnapshot, subscribeToSales } from '@/lib/data/sales';
+import { toDateString } from '@/lib/data/rentals';
+import { getSalesSnapshot, isExpiredSale, isSaleDone, subscribeToSales } from '@/lib/data/sales';
 import type { Sale } from '@/lib/data/types';
 
 export function useSales() {
@@ -24,10 +25,13 @@ export function useSaleActivity(userId: string): SaleActivity[] {
   const sales = useSales();
   return useMemo(() => {
     const items: SaleActivity[] = [];
+    const today = toDateString(new Date());
     for (const sale of sales) {
       const role = sale.buyerId === userId ? 'borrower' : sale.sellerId === userId ? 'lender' : null;
-      if (!role) continue;
-      if (sale.status === 'requested') {
+      if (!role || isExpiredSale(sale, today)) continue;
+      if (sale.status === 'accepted' && !isSaleDone(sale)) {
+        items.push({ sale, role, needsAction: role === 'lender' ? 'Show code at pickup' : 'Enter code at pickup', priority: 2 });
+      } else if (sale.status === 'requested') {
         items.push({
           sale,
           role,
@@ -35,7 +39,7 @@ export function useSaleActivity(userId: string): SaleActivity[] {
           priority: role === 'lender' ? 1 : 4,
         });
       } else if (sale.status === 'accepted') {
-        items.push({ sale, role, needsAction: 'Sold', priority: 4 });
+        items.push({ sale, role, needsAction: role === 'lender' ? 'Sold' : 'Bought', priority: 4 });
       }
     }
     return items.sort((a, b) => a.priority - b.priority || b.sale.createdAt.localeCompare(a.sale.createdAt));

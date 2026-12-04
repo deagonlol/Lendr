@@ -174,7 +174,7 @@ export default function RequestBorrowScreen() {
               {!range
                 ? 'Tap your pickup day.'
                 : range.startDate === range.endDate
-                  ? `Tap your return day, or keep it to one day. Up to ${MAX_RENTAL_DAYS} days.`
+                  ? `Tap your return day (up to ${MAX_RENTAL_DAYS} days).`
                   : `Pick up ${formatDay(range.startDate)} · Return by ${formatDay(range.endDate)}`}
             </ThemedText>
             <AvailabilityCalendar
@@ -194,11 +194,6 @@ export default function RequestBorrowScreen() {
               value={pickupSpot}
               onChange={setPickupSpot}
             />
-            {listing.pickupSpots?.length ? (
-              <ThemedText type="small" themeColor="textSecondary">
-                The lender meets at these spots.
-              </ThemedText>
-            ) : null}
             {pickupSpot ? <PickupSpotRow spot={pickupSpot} /> : null}
             <WalkingTimesPrompt />
           </View>
@@ -220,7 +215,7 @@ export default function RequestBorrowScreen() {
             />
             {pickupTime && returnTime && returnTooEarly(returnTime) ? (
               <ThemedText type="small" themeColor="danger">
-                For a one-day borrow, return after the {formatTime(pickupTime)} pickup.
+                Return after the {formatTime(pickupTime)} pickup.
               </ThemedText>
             ) : (startDate && pickupTimes.length === 0) || (endDate && returnTimes.length === 0) ? (
               <ThemedText type="small" themeColor="danger">
@@ -245,7 +240,7 @@ export default function RequestBorrowScreen() {
           <ThemedText type="small" themeColor={offer !== '' && !offerOk ? 'danger' : 'textSecondary'}>
             {competing > 0
               ? `${competing} ${competing === 1 ? 'other person wants' : 'other people want'} some of these dates. Offer at least ${formatPrice(listing.pricePerDay)}/day.`
-              : `The listed price is ${formatPrice(listing.pricePerDay)}/day. You can offer more.`}
+              : `Listed at ${formatPrice(listing.pricePerDay)}/day. You can offer more.`}
           </ThemedText>
 
           <TextField
@@ -267,7 +262,7 @@ export default function RequestBorrowScreen() {
               />
             ) : (
               <ThemedText type="small" themeColor="textSecondary">
-                Pick dates to see the price per day × days renting, plus Lendr’s fees.
+                Pick dates to see the total.
               </ThemedText>
             )}
             <View style={[styles.feeRow, { borderColor: theme.border }]}>
@@ -280,7 +275,7 @@ export default function RequestBorrowScreen() {
               <ThemedText type="smallBold">{formatPrice(replacementValueFor(listing))}</ThemedText>
             </View>
             <ThemedText type="small" themeColor="textSecondary">
-              By sending this request, you agree to pay this if you lose the item.
+              Only charged if you lose it.
             </ThemedText>
           </View>
 

@@ -49,13 +49,11 @@ export function QuickMessage({ listingId, name }: Props) {
   }
 
   return (
-    <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+    <View style={styles.card}>
       <ThemedText type="smallBold">Message {name ?? 'the lender'}</ThemedText>
-      {/* Runs edge to edge in the card, so chips scroll out of view instead of being cut at the padding. */}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        style={styles.chipScroll}
         contentContainerStyle={styles.chips}>
         {QUICK_REPLIES.map((reply) => {
           const selected = text === `${greeting}${reply}`;
@@ -79,7 +77,7 @@ export function QuickMessage({ listingId, name }: Props) {
           );
         })}
       </ScrollView>
-      <View style={[styles.inputRow, { backgroundColor: theme.background }]}>
+      <View style={[styles.inputRow, { backgroundColor: theme.backgroundElement }]}>
         <TextInput
           value={text}
           onChangeText={setText}
@@ -123,16 +121,10 @@ export function QuickMessage({ listingId, name }: Props) {
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 16,
-    padding: Spacing.three,
     gap: Spacing.two,
-  },
-  chipScroll: {
-    marginHorizontal: -Spacing.three,
   },
   chips: {
     gap: Spacing.two,
-    paddingHorizontal: Spacing.three,
   },
   chip: {
     borderWidth: 1,

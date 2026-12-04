@@ -99,6 +99,26 @@ export function remindersFor({ userId, rentals, sales, proposals, listings, now 
     }
   }
 
+  // Buy pickups coming up.
+  for (const sale of sales) {
+    const buying = sale.buyerId === userId;
+    if ((!buying && sale.sellerId !== userId) || sale.status !== 'accepted' || sale.pickedUpAt || !sale.pickupDate) continue;
+    const day = soonLabel(sale.pickupDate, now);
+    if (!day) continue;
+    const item = titleOf(sale.listingId);
+    soon.push({
+      at: `${sale.pickupDate}T${sale.pickupTime ?? '00:00'}`,
+      reminder: {
+        key: `sale-pickup-${sale.id}`,
+        title: `${capitalize(buying ? 'pickup' : 'handoff')} ${day}${sale.pickupTime ? `, ${formatTime(sale.pickupTime)}` : ''}`,
+        brief: `${buying ? 'Pick up' : 'Hand off'} the ${item} ${day}`,
+        detail: `${item} · ${sale.pickupSpot ?? ''}`,
+        tone: 'accent',
+        href: `/sale/${sale.id}`,
+      },
+    });
+  }
+
   // Counter-offers and new plans waiting on this person.
   for (const proposal of proposals) {
     if (proposal.status !== 'pending' || proposal.proposerId === userId) continue;
@@ -118,7 +138,9 @@ export function remindersFor({ userId, rentals, sales, proposals, listings, now 
   const borrowRequests = rentals.filter(
     (rental) => rental.lenderId === userId && rental.status === 'requested' && !isExpiredRequest(rental, today)
   ).length;
-  const buyRequests = sales.filter((sale) => sale.sellerId === userId && sale.status === 'requested').length;
+  const buyRequests = sales.filter(
+    (sale) => sale.sellerId === userId && sale.status === 'requested' && !(sale.pickupDate && sale.pickupDate < today)
+  ).length;
   const waiting = borrowRequests + buyRequests;
   if (waiting > 0) {
     later.push({

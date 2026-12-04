@@ -1,18 +1,20 @@
 /**
  * Buy requests. A listing can be rented and, when it has a sale price, bought.
- * Accepting a buy marks the listing sold and closes other open requests.
+ * The buyer picks a pickup spot, day and time. Accepting marks the listing sold, closes other open
+ * requests, and gives the seller a code; the buyer enters it at the meetup to finish the sale.
  */
 import { supabase } from '../supabase';
-import { formatPrice } from '../format';
+import { formatDay, formatPrice, formatTime } from '../format';
 import { getListingSnapshot, reloadListing } from './listings';
 import { getOrCreateConversation, sendMessage } from './messages';
 import { assertCanTransact, assertNotBlocked } from './moderation';
+import { toDateString } from './rentals';
 import { rentalsStore } from './rentals-store';
-import { toSale, unwrap, type SaleRow } from './rows';
+import { toSale, unwrap, type SaleCodeRow, type SaleRow } from './rows';
 import { salesStore } from './sales-store';
 import { getCurrentUserId } from './session';
 import { upsertById } from './store';
-import type { Listing, Rental, Sale } from './types';
+import type { Listing, PickupSpot, Rental, Sale } from './types';
 
 export class SaleError extends Error {}
 
@@ -28,19 +30,40 @@ export function putSale(sale: Sale) {
   return sale;
 }
 
+/** Stores a sale from the server, with its code when the seller has one to show. */
+export async function putSaleRow(row: SaleRow) {
+  let codes: SaleCodeRow[] = [];
+  if (row.status === 'accepted' && !row.picked_up_at) {
+    const { data } = await supabase.from('sale_codes').select('sale_id, code').eq('sale_id', row.id);
+    codes = data ?? [];
+  }
+  return putSale(toSale(row, codes));
+}
+
+/** A request whose pickup day has passed can't be accepted anymore. */
+export function isExpiredSale(sale: Sale, today: string) {
+  return sale.status === 'requested' && sale.pickupDate !== undefined && sale.pickupDate < today;
+}
+
+/** Bought and handed over, or sold before buying had a meetup. */
+export function isSaleDone(sale: Sale) {
+  return sale.status === 'accepted' && (sale.pickedUpAt !== undefined || sale.pickupDate === undefined);
+}
+
 /**
- * The user's buy requests on one side, for the Orders tab, newest first. Buyers see open
- * requests as active; sellers get them as requests to answer. Accepted sales are past.
- * Declined and cancelled ones never happened, so they're left out.
+ * The user's buy requests on one side, for the Orders tab, newest first. Open requests are active
+ * for buyers and requests to answer for sellers; accepted ones waiting for pickup are active for
+ * both. Handed-over sales and expired requests are past. Declined and cancelled ones are left out.
  */
-export function saleOrdersFor(sales: Sale[], userId: string, role: 'buyer' | 'seller') {
+export function saleOrdersFor(sales: Sale[], userId: string, role: 'buyer' | 'seller', today: string) {
   const mine = sales
     .filter((sale) => (role === 'buyer' ? sale.buyerId : sale.sellerId) === userId)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  const open = mine.filter((sale) => sale.status === 'requested');
+  const open = mine.filter((sale) => sale.status === 'requested' && !isExpiredSale(sale, today));
+  const awaitingPickup = mine.filter((sale) => sale.status === 'accepted' && !isSaleDone(sale));
   return {
-    active: role === 'buyer' ? open : [],
-    past: mine.filter((sale) => sale.status === 'accepted'),
+    active: [...(role === 'buyer' ? open : []), ...awaitingPickup],
+    past: mine.filter((sale) => isSaleDone(sale) || isExpiredSale(sale, today)),
     requests: role === 'seller' ? open : [],
   };
 }
@@ -85,8 +108,10 @@ async function callSaleFunction(name: string, args: Record<string, unknown>) {
   return putSale(toSale(row));
 }
 
-/** Sends a buy request at the listed sale price and posts it in the chat. */
-export async function requestSale(listingId: string): Promise<Sale> {
+export type SaleMeetup = { pickupSpot: PickupSpot; pickupDate: string; pickupTime: string };
+
+/** Sends a buy request at the listed sale price, with where and when to meet, and posts it in the chat. */
+export async function requestSale(listingId: string, meetup: SaleMeetup): Promise<Sale> {
   const listing = getListingSnapshot(listingId);
   if (!listing) throw new SaleError('Listing not found.');
   const buyerId = getCurrentUserId();
@@ -94,9 +119,17 @@ export async function requestSale(listingId: string): Promise<Sale> {
   assertNotBlocked(buyerId, listing.ownerId);
   validateSaleRequest(salesStore.get(), listing, buyerId);
 
-  const sale = await callSaleFunction('request_sale', { target_listing_id: listing.id });
+  const sale = await callSaleFunction('request_sale', {
+    target_listing_id: listing.id,
+    spot: meetup.pickupSpot,
+    pickup_on: meetup.pickupDate,
+    pickup_at: meetup.pickupTime,
+  });
   const conversation = await getOrCreateConversation(listing.id);
-  await sendMessage(conversation.id, `Requested to buy this for ${formatPrice(sale.price)}.`);
+  await sendMessage(
+    conversation.id,
+    `Want to buy this for ${formatPrice(sale.price)}. Pickup ${formatDay(meetup.pickupDate)}, ${formatTime(meetup.pickupTime)} at ${meetup.pickupSpot}.`
+  );
   return sale;
 }
 
@@ -104,7 +137,9 @@ export async function acceptSale(id: string) {
   const sale = findOrThrow(id);
   assertCanTransact(getCurrentUserId(), new Date());
   assertCanAcceptSale(rentalsStore.get(), sale, getCurrentUserId());
-  const accepted = await callSaleFunction('accept_sale', { target_id: id });
+  if (isExpiredSale(sale, toDateString(new Date()))) throw new SaleError('This request expired: its pickup day has passed.');
+  const row = unwrap(await supabase.rpc('accept_sale', { target_id: id }).single<SaleRow>(), SaleError);
+  const accepted = await putSaleRow(row);
   salesStore.set(
     salesStore.get().map((item) => {
       if (item.id === accepted.id) return accepted;
@@ -135,4 +170,13 @@ export async function cancelSale(id: string) {
   if (getCurrentUserId() !== sale.buyerId) throw new SaleError('Only the buyer can cancel.');
   if (sale.status !== 'requested') throw new SaleError('This request is no longer waiting for a response.');
   return callSaleFunction('cancel_sale', { target_id: id });
+}
+
+/** The buyer enters the seller's code at the meetup, which finishes the sale. */
+export async function confirmSalePickup(id: string, code: string) {
+  const sale = findOrThrow(id);
+  if (getCurrentUserId() !== sale.buyerId) throw new SaleError('The buyer enters the pickup code.');
+  if (sale.status !== 'accepted' || sale.pickedUpAt) throw new SaleError("This sale isn't waiting for pickup.");
+  if (!/^\d{4}$/.test(code.trim())) throw new SaleError('Enter the 4-digit code.');
+  return callSaleFunction('confirm_sale_pickup', { target_id: id, entered_code: code.trim() });
 }
