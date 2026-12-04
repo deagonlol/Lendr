@@ -23,17 +23,31 @@ html, body { background-color: ${Colors.background}; }
 `;
 
 /**
- * Saved to the home screen, iOS sizes the page as if the status bar still took space, leaving a black
- * strip under the tab bar about that tall. Stretch the page to the whole screen, but only when it
- * comes up short by about a status bar's height, so a keyboard or a future iOS fix changes nothing.
+ * Saved to the home screen, iOS 26 can lay the page out as if the status bar took space (so it comes up
+ * one status bar short at the bottom) while still drawing it under the clock, and report a top safe
+ * area of 0. When the page is short by about a status bar's height: make it full height, and if iOS
+ * reports no top inset, move the page down by that gap so the header clears the clock. When iOS gets
+ * it right (no gap, or a real inset), this changes nothing.
  */
 const fitStandalone = `(function () {
   if (!navigator.standalone) return;
+  var root = document.documentElement;
+  function insetTop() {
+    var probe = document.createElement('div');
+    probe.style.cssText = 'position:fixed;top:0;visibility:hidden;padding-top:env(safe-area-inset-top)';
+    root.appendChild(probe);
+    var value = parseFloat(getComputedStyle(probe).paddingTop) || 0;
+    probe.remove();
+    return value;
+  }
   function fit() {
     var portrait = innerHeight >= innerWidth;
     var full = portrait ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
-    var short = full - innerHeight;
-    document.documentElement.style.height = short > 0 && short <= 80 ? full + 'px' : '';
+    var gap = full - innerHeight;
+    var buggy = gap > 0 && gap <= 80;
+    root.style.height = buggy ? full + 'px' : '';
+    root.style.boxSizing = buggy ? 'border-box' : '';
+    root.style.paddingTop = buggy && insetTop() < 1 ? gap + 'px' : '';
   }
   fit();
   addEventListener('orientationchange', function () { setTimeout(fit, 300); });
