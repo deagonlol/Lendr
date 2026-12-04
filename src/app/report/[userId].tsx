@@ -261,7 +261,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   removeText: {
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 16,
   },
   footer: {

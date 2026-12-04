@@ -2,7 +2,7 @@ import { SymbolView } from 'expo-symbols';
 import { Pressable, StyleSheet } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { Colors, Spacing } from '@/constants/theme';
 import { useSaveState } from '@/hooks/use-saves';
 import { requireSignIn } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
@@ -51,7 +51,7 @@ export function SaveButton({ listingId, variant = 'overlay', large = false, onSa
             ? { ios: 'heart.fill', android: 'favorite', web: 'favorite' }
             : { ios: 'heart', android: 'favorite_border', web: 'favorite_border' }
         }
-        tintColor={isSaved ? theme.accent : variant === 'overlay' ? '#fff' : theme.text}
+        tintColor={isSaved ? theme.accent : variant === 'overlay' ? theme.onPhoto : theme.text}
         size={large ? 22 : variant === 'overlay' ? 18 : 16}
       />
       {/* Photos get a fixed-size heart so tapping it never changes its size; the count shows on the listing page. */}
@@ -79,7 +79,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     justifyContent: 'center',
     // A dark pill so the white outline heart reads on any photo.
-    backgroundColor: 'rgba(0, 0, 0, 0.45)',
+    backgroundColor: Colors.photoOverlay,
   },
   large: {
     top: Spacing.three,

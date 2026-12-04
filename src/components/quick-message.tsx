@@ -143,7 +143,7 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     fontFamily: Fonts.body,
-    fontSize: 15,
+    fontSize: 16,
     paddingVertical: Spacing.two,
     minHeight: 36,
     maxHeight: 100,

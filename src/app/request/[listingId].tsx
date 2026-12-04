@@ -334,8 +334,8 @@ const styles = StyleSheet.create({
   },
   heading: {
     fontFamily: Fonts.heading,
-    fontSize: 18,
-    lineHeight: 24,
+    fontSize: 20,
+    lineHeight: 26,
   },
   feeRow: {
     flexDirection: 'row',

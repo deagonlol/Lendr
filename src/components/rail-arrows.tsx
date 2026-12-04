@@ -94,7 +94,7 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(30, 30, 30, 0.92)',
+    backgroundColor: Colors.photoOverlay,
     borderWidth: 1,
     borderColor: Colors.backgroundSelected,
     zIndex: 2,

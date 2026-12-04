@@ -7,7 +7,7 @@ import { FilterMenu } from '@/components/filter-menu';
 import { SearchBar, SearchBarButton } from '@/components/search-bar';
 import { TabHeader } from '@/components/tab-header';
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { Colors, Spacing } from '@/constants/theme';
 import { READABLE_WIDTH, useIsWide } from '@/hooks/use-wide';
 import { useBrowseListings } from '@/hooks/use-browse';
 import { useRentals } from '@/hooks/use-rentals';
@@ -303,7 +303,7 @@ const styles = StyleSheet.create({
     height: StyleSheet.hairlineWidth,
   },
   backdrop: {
-    backgroundColor: 'rgba(0, 0, 0, 0.4)',
+    backgroundColor: Colors.scrim,
   },
   pressed: {
     opacity: 0.7,

@@ -406,8 +406,8 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: 6,
   },
   time: {
-    fontSize: 11,
-    lineHeight: 14,
+    fontSize: 12,
+    lineHeight: 16,
     paddingHorizontal: Spacing.one,
   },
   composerWrap: {

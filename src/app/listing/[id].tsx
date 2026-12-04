@@ -16,7 +16,7 @@ import { ReviewCard } from '@/components/review-card';
 import { SaveButton } from '@/components/save-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Fonts, Spacing } from '@/constants/theme';
+import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useBrowseListings } from '@/hooks/use-browse';
 import { useListing } from '@/hooks/use-listings';
 import { useRentals } from '@/hooks/use-rentals';
@@ -487,10 +487,10 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
-    backgroundColor: 'rgba(0, 0, 0, 0.7)',
+    backgroundColor: Colors.photoOverlay,
   },
   shelfNoteText: {
-    color: '#fff',
+    color: Colors.onPhoto,
   },
   body: {
     padding: Spacing.three,
@@ -506,8 +506,8 @@ const styles = StyleSheet.create({
   },
   title: {
     fontFamily: Fonts.heading,
-    fontSize: 26,
-    lineHeight: 32,
+    fontSize: 28,
+    lineHeight: 34,
   },
   share: {
     paddingTop: Spacing.one,
@@ -566,8 +566,8 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontFamily: Fonts.heading,
-    fontSize: 18,
-    lineHeight: 24,
+    fontSize: 20,
+    lineHeight: 26,
   },
   tags: {
     flexDirection: 'row',

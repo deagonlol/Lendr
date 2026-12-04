@@ -4,7 +4,7 @@ import { Fonts, ThemeColor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 export type ThemedTextProps = TextProps & {
-  type?: 'default' | 'title' | 'subtitle' | 'small' | 'smallBold';
+  type?: 'default' | 'title' | 'subtitle' | 'heading' | 'small' | 'smallBold' | 'caption';
   themeColor?: ThemeColor;
 };
 
@@ -30,6 +30,12 @@ const styles = StyleSheet.create({
     fontSize: 28,
     lineHeight: 34,
   },
+  /** Section headings within a page. */
+  heading: {
+    fontFamily: Fonts.heading,
+    fontSize: 20,
+    lineHeight: 26,
+  },
   small: {
     fontFamily: Fonts.body,
     fontSize: 14,
@@ -39,5 +45,11 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.bodySemiBold,
     fontSize: 14,
     lineHeight: 20,
+  },
+  /** Timestamps, tags, and other fine print. */
+  caption: {
+    fontFamily: Fonts.body,
+    fontSize: 12,
+    lineHeight: 16,
   },
 });

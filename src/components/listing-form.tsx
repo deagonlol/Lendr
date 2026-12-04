@@ -696,7 +696,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   tagText: {
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 16,
   },
   field: {

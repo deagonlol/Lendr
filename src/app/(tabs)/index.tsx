@@ -310,7 +310,7 @@ function EventTile({ event, onPress }: { event: EventTag; onPress: () => void })
       <View style={[styles.tileIcon, { backgroundColor: theme.backgroundElement }]}>
         <SymbolView name={EVENT_ICONS[event]} tintColor={theme.accent} size={26} />
       </View>
-      <ThemedText type="small" themeColor="textSecondary" style={styles.tileLabel} numberOfLines={1}>
+      <ThemedText type="small" themeColor="textSecondary" style={styles.tileLabel} numberOfLines={2}>
         {label}
       </ThemedText>
     </Pressable>
@@ -384,8 +384,8 @@ const styles = StyleSheet.create({
   },
   hero: {
     fontFamily: Fonts.heading,
-    fontSize: 30,
-    lineHeight: 36,
+    fontSize: 28,
+    lineHeight: 34,
   },
   row: {
     paddingHorizontal: Spacing.three,
@@ -407,7 +407,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   tileLabel: {
-    fontSize: 11,
+    fontSize: 12,
+    lineHeight: 16,
+    textAlign: 'center',
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
@@ -418,11 +420,12 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontFamily: Fonts.heading,
-    fontSize: 22,
-    lineHeight: 28,
+    fontSize: 20,
+    lineHeight: 26,
   },
   viewAll: {
     fontSize: 12,
+    lineHeight: 16,
     textTransform: 'uppercase',
   },
   card: {
