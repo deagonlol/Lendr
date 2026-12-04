@@ -69,7 +69,8 @@ describe('remindersFor', () => {
       createdAt: '2026-11-10T00:00:00Z',
     };
     const [reminder] = run([asked, stale], { sales: [buy], userId: 'lender' });
-    expect(reminder).toMatchObject({ title: '2 requests waiting for you', detail: '1 to borrow · 1 to buy' });
+    expect(reminder).toMatchObject({ title: '2 requests waiting for you', brief: '2 requests to answer' });
+    expect(reminder?.detail).toBeUndefined();
   });
 
   it('flags a counter-offer waiting on you, but not your own', () => {

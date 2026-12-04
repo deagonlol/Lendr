@@ -5,12 +5,11 @@ import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { ChipGroup } from '@/components/chip-group';
-import { ListingGrid } from '@/components/listing-grid';
 import { ProfileHeader } from '@/components/profile-header';
 import { RentalRow } from '@/components/rental-row';
 import { SaleRow } from '@/components/sale-row';
 import { RestrictionBanner } from '@/components/restriction-banner';
-import { ReviewList } from '@/components/review-list';
+import { ProfileFeed } from '@/components/profile-feed';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
@@ -116,20 +115,17 @@ export default function ProfileScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      {section === 'Reviews' ? (
-        <ReviewList
-          reviews={reviews}
-          header={header}
-          viewerId={user.id}
-          emptyText="No reviews yet. They show up after your first borrow or lend."
-        />
-      ) : (
-        <ListingGrid
-          listings={section === 'Closet' ? listed : borrowed}
-          emptyText={EMPTY_TEXT[section]}
-          header={header}
-        />
-      )}
+      <ProfileFeed
+        header={header}
+        content={
+          section === 'Reviews'
+            ? { kind: 'reviews', reviews, viewerId: user.id }
+            : { kind: 'listings', listings: section === 'Closet' ? listed : borrowed }
+        }
+        emptyText={
+          section === 'Reviews' ? 'No reviews yet. They show up after your first borrow or lend.' : EMPTY_TEXT[section]
+        }
+      />
     </ThemedView>
   );
 }

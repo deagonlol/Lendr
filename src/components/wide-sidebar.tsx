@@ -7,7 +7,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Wordmark } from '@/components/wordmark';
 import { Fonts, Spacing } from '@/constants/theme';
 import { useUnreadChatCount } from '@/hooks/use-conversations';
-import { useNotices } from '@/hooks/use-notices';
+import { useFeed } from '@/hooks/use-notices';
 import { requireSignIn, useCurrentUser, useIsGuest } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
 import { SIDEBAR_WIDTH } from '@/hooks/use-wide';
@@ -97,7 +97,7 @@ export function WideSidebar() {
 
 function SignedInFooter({ pathname }: { pathname: string }) {
   const user = useCurrentUser();
-  const notices = useNotices().length;
+  const notices = useFeed().newCount;
   return (
     <>
       <SidebarRow

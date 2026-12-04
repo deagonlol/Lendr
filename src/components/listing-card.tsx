@@ -50,7 +50,7 @@ export const ListingCard = memo(function ListingCard({ listing }: { listing: Lis
           {listing.soldAt
             ? 'Sold'
             : listing.rentable === false
-              ? `${formatPrice(listing.salePrice ?? 0)} to buy`
+              ? formatPrice(listing.salePrice ?? 0)
               : formatPricePerDay(listing.pricePerDay)}
         </ThemedText>
       </View>

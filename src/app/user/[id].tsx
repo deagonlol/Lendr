@@ -3,9 +3,8 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ChipGroup } from '@/components/chip-group';
-import { ListingGrid } from '@/components/listing-grid';
 import { ProfileHeader } from '@/components/profile-header';
-import { ReviewList } from '@/components/review-list';
+import { ProfileFeed } from '@/components/profile-feed';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
@@ -75,15 +74,24 @@ export default function UserProfileScreen() {
   return (
     <ThemedView style={styles.container}>
       <Stack.Screen options={{ title: user.name }} />
-      {section === 'Closet' ? (
-        <ListingGrid
-          listings={blockedEitherWay ? [] : listings.filter((listing) => !listing.paused && !listing.soldAt)}
-          emptyText={blockedEitherWay ? 'Hidden because of a block.' : `${firstName}'s closet is empty.`}
-          header={header}
-        />
-      ) : (
-        <ReviewList reviews={reviews} header={header} emptyText={`No reviews for ${firstName} yet.`} />
-      )}
+      <ProfileFeed
+        header={header}
+        content={
+          section === 'Closet'
+            ? {
+                kind: 'listings',
+                listings: blockedEitherWay ? [] : listings.filter((listing) => !listing.paused && !listing.soldAt),
+              }
+            : { kind: 'reviews', reviews }
+        }
+        emptyText={
+          section === 'Reviews'
+            ? `No reviews for ${firstName} yet.`
+            : blockedEitherWay
+              ? 'Hidden because of a block.'
+              : `${firstName}'s closet is empty.`
+        }
+      />
     </ThemedView>
   );
 }

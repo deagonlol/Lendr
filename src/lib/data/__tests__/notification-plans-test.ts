@@ -1,6 +1,4 @@
 import { notificationPlans } from '../notification-plans';
-import { noticesFor } from '../notices';
-import type { Reminder } from '../reminders';
 import type { Listing, Rental } from '../types';
 
 const now = new Date('2026-11-12T10:00:00');
@@ -73,22 +71,5 @@ describe('notificationPlans', () => {
 
   it('ignores a borrow that is not yours', () => {
     expect(run([rental({ id: 'r1', borrowerId: 'other', lenderId: 'someone' })])).toEqual([]);
-  });
-});
-
-describe('noticesFor', () => {
-  it('puts unread messages ahead of reminders', () => {
-    const reminder: Reminder = {
-      key: 'pickup-r1',
-      title: 'Pickup today',
-      tone: 'accent',
-      href: '/rental/r1',
-    };
-    const [first, second] = noticesFor([reminder], [
-      { id: 'c1', name: 'Maya', unread: 2, preview: 'Running late' },
-      { id: 'c2', name: 'Ethan', unread: 0 },
-    ]);
-    expect(first).toMatchObject({ title: '2 new messages from Maya', detail: 'Running late', href: '/chat/c1' });
-    expect(second.key).toBe('pickup-r1');
   });
 });

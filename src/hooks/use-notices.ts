@@ -1,33 +1,62 @@
 import { router, type Href } from 'expo-router';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useSyncExternalStore } from 'react';
 
-import { useConversationSummaries } from '@/hooks/use-conversations';
 import { useListings } from '@/hooks/use-listings';
 import { useNow } from '@/hooks/use-now';
-import { useReminders } from '@/hooks/use-reminders';
+import { useProposals } from '@/hooks/use-proposals';
 import { useRentals } from '@/hooks/use-rentals';
+import { useReviewsAbout } from '@/hooks/use-reviews';
+import { useSales } from '@/hooks/use-sales';
 import { useCurrentUser } from '@/hooks/use-session';
-import { noticesFor } from '@/lib/data/notices';
+import { feedFor, time } from '@/lib/data/feed';
+import { getConversationsSnapshot, getMessagesSnapshot, subscribeToConversations, subscribeToMessages } from '@/lib/data/messages';
 import { notificationPlans } from '@/lib/data/notification-plans';
+import { getUsersSnapshot, subscribeToUsers } from '@/lib/data/users';
+import { getSeenSnapshot, loadSeen, subscribeToSeen } from '@/lib/notifications-seen';
 import { listenForNotificationOpens, syncScheduledNotifications } from '@/lib/schedule-reminders';
 
-/** Unread messages and coming-up reminders, for the notifications screen and the bell badge. */
-export function useNotices() {
-  const reminders = useReminders();
-  const chats = useConversationSummaries();
-  return useMemo(
-    () =>
-      noticesFor(
-        reminders,
-        chats.map((chat) => ({
-          id: chat.conversation.id,
-          name: chat.otherUserName,
-          unread: chat.unread,
-          preview: chat.lastMessage?.text,
-        }))
-      ),
-    [reminders, chats]
-  );
+/**
+ * The notifications feed (what happened, newest first), when the person last opened it, and how
+ * many items are newer than that, for the bell.
+ */
+export function useFeed() {
+  const user = useCurrentUser();
+  const rentals = useRentals();
+  const sales = useSales();
+  const proposals = useProposals();
+  const reviews = useReviewsAbout(user.id);
+  const listings = useListings();
+  const conversations = useSyncExternalStore(subscribeToConversations, getConversationsSnapshot, getConversationsSnapshot);
+  const messages = useSyncExternalStore(subscribeToMessages, getMessagesSnapshot, getMessagesSnapshot);
+  const users = useSyncExternalStore(subscribeToUsers, getUsersSnapshot, getUsersSnapshot);
+  const seen = useSyncExternalStore(subscribeToSeen, getSeenSnapshot, getSeenSnapshot);
+  const now = useNow();
+
+  useEffect(() => loadSeen(user.id), [user.id]);
+
+  const items = useMemo(() => {
+    const mine = new Set(
+      conversations.filter((conversation) => conversation.participantIds.includes(user.id)).map((c) => c.id)
+    );
+    return feedFor(
+      {
+        userId: user.id,
+        rentals,
+        sales,
+        proposals,
+        reviews,
+        messages: messages.filter((message) => mine.has(message.conversationId)),
+        listings,
+        users,
+      },
+      now
+    );
+  }, [user.id, rentals, sales, proposals, reviews, conversations, messages, listings, users, now]);
+
+  const seenAt = seen[user.id];
+  // Until the saved time loads, show nothing as new rather than flashing a count.
+  const newCount = seenAt === undefined ? 0 : items.filter((item) => time(item.at) > seenAt).length;
+  return { items, seenAt, newCount };
 }
 
 /** Keeps the device's scheduled pickup and return alerts in step with open borrows. */

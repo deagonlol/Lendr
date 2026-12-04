@@ -9,6 +9,8 @@ import type { Listing, Rental, RentalProposal, Sale } from './types';
 export type Reminder = {
   key: string;
   title: string;
+  /** One short line for Home's Coming up box, with the item in it. */
+  brief: string;
   detail?: string;
   tone: 'danger' | 'accent' | 'muted';
   /** Where tapping it goes. */
@@ -56,6 +58,7 @@ export function remindersFor({ userId, rentals, sales, proposals, listings, now 
         urgent.push({
           key: `overdue-${rental.id}`,
           title: borrowing ? `Overdue: return the ${item}` : `${item} is overdue`,
+          brief: borrowing ? `Return the ${item} (${late}d late)` : `${item} is ${late}d late`,
           detail: `${late} ${late === 1 ? 'day' : 'days'} late · ${rental.pickupSpot}`,
           tone: 'danger',
           href,
@@ -69,6 +72,7 @@ export function remindersFor({ userId, rentals, sales, proposals, listings, now 
           reminder: {
             key: `return-${rental.id}`,
             title: borrowing ? `Return due ${day}` : `${item} comes back ${day}`,
+            brief: borrowing ? `Return the ${item} ${day}` : `${item} comes back ${day}`,
             detail: `${borrowing ? `${item} · ` : ''}${rental.returnTime ? `${formatTime(rental.returnTime)} · ` : ''}${rental.pickupSpot}`,
             tone: 'accent',
             href,
@@ -85,6 +89,7 @@ export function remindersFor({ userId, rentals, sales, proposals, listings, now 
           reminder: {
             key: `pickup-${rental.id}`,
             title: `${capitalize(borrowing ? 'pickup' : 'handoff')} ${day}${rental.pickupTime ? `, ${formatTime(rental.pickupTime)}` : ''}`,
+            brief: `${borrowing ? 'Pick up' : 'Hand off'} the ${item} ${day}`,
             detail: `${item} · ${rental.pickupSpot}`,
             tone: 'accent',
             href,
@@ -102,6 +107,7 @@ export function remindersFor({ userId, rentals, sales, proposals, listings, now 
     urgent.push({
       key: `proposal-${proposal.id}`,
       title: rental.status === 'requested' ? 'Counter-offer to review' : 'New plans to review',
+      brief: `${rental.status === 'requested' ? 'Counter-offer' : 'New plans'} for the ${titleOf(rental.listingId)}`,
       detail: titleOf(rental.listingId),
       tone: 'accent',
       href: `/rental/${rental.id}`,
@@ -118,9 +124,7 @@ export function remindersFor({ userId, rentals, sales, proposals, listings, now 
     later.push({
       key: 'requests',
       title: `${waiting} ${waiting === 1 ? 'request' : 'requests'} waiting for you`,
-      detail: [borrowRequests ? `${borrowRequests} to borrow` : null, buyRequests ? `${buyRequests} to buy` : null]
-        .filter(Boolean)
-        .join(' · '),
+      brief: `${waiting} ${waiting === 1 ? 'request' : 'requests'} to answer`,
       tone: 'accent',
       href: '/orders',
     });

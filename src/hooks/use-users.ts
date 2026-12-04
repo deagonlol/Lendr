@@ -8,7 +8,6 @@ import { useReviewsAbout } from '@/hooks/use-reviews';
 import { badgesFor, type BadgeId } from '@/lib/data/badges';
 import { borrowCount, lendCount } from '@/lib/data/rentals';
 import { averageRating } from '@/lib/data/reviews';
-import type { EventTag } from '@/lib/data/types';
 import { getUsersSnapshot, subscribeToUsers, userMatches } from '@/lib/data/users';
 
 function useAllUsers() {
@@ -34,8 +33,6 @@ export type UserStats = {
   /** Average of public reviews, or null with none. */
   rating: number | null;
   reviewCount: number;
-  /** The events this user's listings are most often tagged with, most common first. */
-  topEvents: EventTag[];
 };
 
 export function useUserStats(userId: string): UserStats {
@@ -45,23 +42,12 @@ export function useUserStats(userId: string): UserStats {
 
   return useMemo(() => {
     const owned = listings.filter((listing) => listing.ownerId === userId);
-    const eventCounts = new Map<EventTag, number>();
-    for (const listing of owned) {
-      for (const event of listing.events) {
-        eventCounts.set(event, (eventCounts.get(event) ?? 0) + 1);
-      }
-    }
-    const topEvents = [...eventCounts.entries()]
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 2)
-      .map(([event]) => event);
     return {
       listingCount: owned.length,
       lendCount: lendCount(rentals, userId),
       borrowCount: borrowCount(rentals, userId),
       rating: averageRating(reviews),
       reviewCount: reviews.length,
-      topEvents,
     };
   }, [listings, rentals, reviews, userId]);
 }

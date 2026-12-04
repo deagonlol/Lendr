@@ -3,19 +3,19 @@ import { SymbolView } from 'expo-symbols';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { useNotices } from '@/hooks/use-notices';
+import { useFeed } from '@/hooks/use-notices';
 import { useTheme } from '@/hooks/use-theme';
 
-/** Header bell. The badge is unread messages plus reminders that need you. */
+/** Header bell. The badge counts notifications since you last opened them. */
 export function NotificationsButton() {
   const theme = useTheme();
-  const count = useNotices().length;
+  const count = useFeed().newCount;
 
   return (
     <Pressable
       onPress={() => router.push('/notifications')}
       accessibilityRole="link"
-      accessibilityLabel={count > 0 ? `Notifications, ${count} waiting` : 'Notifications'}
+      accessibilityLabel={count > 0 ? `Notifications, ${count} new` : 'Notifications'}
       hitSlop={8}
       style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
       <SymbolView
