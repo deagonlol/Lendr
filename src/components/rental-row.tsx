@@ -36,7 +36,7 @@ export function RentalRow({ item }: { item: ActivityItem }) {
       accessibilityRole="link"
       style={({ pressed }) => [styles.row, { borderColor: theme.border }, pressed && styles.pressed]}>
       {listing ? (
-        <Image
+        <Image accessibilityLabel=""
           source={listing.imageUris[0]}
           style={[styles.thumb, { backgroundColor: theme.backgroundElement }]}
           contentFit="cover"

@@ -64,7 +64,7 @@ export function PhotoCarousel({ uris, label, children }: PhotoCarouselProps) {
           scrollEventThrottle={16}
           accessibilityLabel={`${label}, photo ${index + 1} of ${uris.length}`}>
           {uris.map((uri, i) => (
-            <Image
+            <Image accessibilityLabel={`${label}, photo ${i + 1}`}
               key={`${uri}-${i}`}
               source={uri}
               style={[styles.photo, { width, backgroundColor: theme.backgroundElement }]}

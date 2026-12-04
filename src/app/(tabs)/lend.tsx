@@ -6,7 +6,6 @@ import { GuestGate } from '@/components/guest-gate';
 import { ListingForm } from '@/components/listing-form';
 import { RestrictionBanner } from '@/components/restriction-banner';
 import { TabHeader } from '@/components/tab-header';
-import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { createListing } from '@/lib/data/listings';
 
@@ -23,11 +22,7 @@ function LendForm() {
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.container} edges={['top']}>
-        <TabHeader title="Lend" style={styles.header}>
-          <ThemedText type="small" themeColor="textSecondary">
-            Share your style with the community!
-          </ThemedText>
-        </TabHeader>
+        <TabHeader title="Lend" style={styles.header} />
         <ListingForm
           submitLabel="Post listing"
           resetOnSubmit

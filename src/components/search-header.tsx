@@ -1,6 +1,6 @@
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { BackHandler, Keyboard, Pressable, StyleSheet, View } from 'react-native';
+import { BackHandler, Keyboard, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
 import { FilterMenu } from '@/components/filter-menu';
@@ -63,6 +63,7 @@ export function SearchHeader({
   children,
 }: Props) {
   const wide = useIsWide();
+  const narrow = useWindowDimensions().width < 300;
   const theme = useTheme();
   const [dropdown, setDropdown] = useState<'photo' | 'filters' | null>(null);
   /** Filters being picked in the dropdown, before "Show results". */
@@ -107,7 +108,9 @@ export function SearchHeader({
               close();
               onSubmit(query);
             }}
-            placeholder={placeholder}
+            // A phone zoomed to 200% leaves room for a few letters: keep the hint short there.
+            placeholder={narrow ? 'Search outfits' : placeholder}
+            accessibilityLabel={placeholder}
             returnKeyType="search"
             autoCorrect={false}
             autoFocus={autoFocus}

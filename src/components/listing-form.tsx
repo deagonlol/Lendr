@@ -20,6 +20,7 @@ import { REPLACEMENT_CAP_MULTIPLIER, replacementValueError } from '@/lib/data/li
 import { suggestedDailyPrice, suggestedSalePrice, suggestFromLookalikes } from '@/lib/data/search';
 import { deleteListingDraft, loadListingDraft, newDraftId, saveListingDraft } from '@/lib/drafts';
 import { formatPrice } from '@/lib/format';
+import { useTabBarPadding } from '@/hooks/use-tab-bar-space';
 import {
   CATEGORIES,
   EVENTS,
@@ -74,6 +75,7 @@ export function ListingForm({
   children,
   footer,
 }: ListingFormProps) {
+  const tabBarPadding = useTabBarPadding(Spacing.six);
   const theme = useTheme();
   const listings = useListings();
   const [imageUris, setImageUris] = useState<string[]>(initial?.imageUris ?? []);
@@ -354,7 +356,7 @@ export function ListingForm({
       <SafeAreaView style={styles.container} edges={safeAreaTop ? ['top'] : []}>
         <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <ScrollView
-            contentContainerStyle={styles.content}
+            contentContainerStyle={[styles.content, tabBarPadding]}
             keyboardShouldPersistTaps="handled"
             contentInsetAdjustmentBehavior="automatic">
             {heading ? <ThemedText type="subtitle">{heading}</ThemedText> : null}
@@ -390,7 +392,7 @@ export function ListingForm({
                       accessibilityRole="button"
                       accessibilityLabel={index === 0 ? 'Cover photo' : `Photo ${index + 1}, make cover`}
                       style={StyleSheet.absoluteFill}>
-                      <Image
+                      <Image accessibilityLabel=""
                         source={uri}
                         style={[StyleSheet.absoluteFill, { backgroundColor: theme.backgroundElement }]}
                         contentFit="cover"

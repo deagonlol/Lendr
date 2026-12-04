@@ -18,6 +18,14 @@ import { WideScreen } from '@/components/wide-screen';
 import { MEDIUM_FRAME_WIDTH, useLayoutSize } from '@/hooks/use-wide';
 import { getAuthReadySnapshot, restoreSession, subscribeToAuthReady } from '@/lib/data/auth';
 
+/**
+ * Home sits under any screen opened straight from a link (a shared listing, a reload), so the
+ * header has a back arrow instead of being a dead end.
+ */
+export const unstable_settings = {
+  anchor: '(tabs)',
+};
+
 SplashScreen.preventAutoHideAsync();
 restoreSession();
 

@@ -131,7 +131,7 @@ export default function RentalScreen() {
               onPress={() => router.push(`/listing/${listing.id}`)}
               accessibilityRole="link"
               style={styles.itemRow}>
-              <Image
+              <Image accessibilityLabel=""
                 source={listing.imageUris[0]}
                 style={[styles.thumb, { backgroundColor: theme.backgroundElement }]}
                 contentFit="cover"
@@ -208,7 +208,11 @@ export default function RentalScreen() {
               <ThemedText>
                 {expired
                   ? `Expired: the pickup day passed. Counter with new dates, or decline.`
-                  : `${firstName} wants to borrow this${dailyPrice != null ? ` for ${formatPrice(dailyPrice)}/day` : ''}. Accept to lock in the dates.`}
+                  : `${firstName} wants to borrow this${dailyPrice != null ? ` for ${formatPrice(dailyPrice)}/day` : ''}${
+                      listing && dailyPrice != null && dailyPrice < listing.pricePerDay
+                        ? ` (you listed ${formatPrice(listing.pricePerDay)})`
+                        : ''
+                    }. Accept to lock in the dates.`}
               </ThemedText>
               <View style={styles.row}>
                 <Button

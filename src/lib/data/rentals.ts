@@ -56,8 +56,9 @@ export type DateRange = { startDate: string; endDate: string };
 
 /**
  * The borrow dates after tapping a day on the calendar. The first tap picks the pickup day; a
- * later day then sets the return day, as long as every day between is free and it fits within
- * MAX_RENTAL_DAYS. Anything else starts over from the tapped day.
+ * later day then sets the return day, as long as every day between is free. A return day past
+ * MAX_RENTAL_DAYS stops at the last allowed day instead of starting over, so tapping "Dec 4, then
+ * Dec 18" still gives a range. Anything else starts over from the tapped day.
  */
 export function pickRange(
   current: DateRange | null,
@@ -66,10 +67,10 @@ export function pickRange(
 ): DateRange | null {
   if (!isFree(date, date)) return current;
   if (current && current.startDate === current.endDate && date > current.startDate) {
-    const extended = { startDate: current.startDate, endDate: date };
-    if (rentalDays(extended.startDate, extended.endDate) <= MAX_RENTAL_DAYS && isFree(extended.startDate, date)) {
-      return extended;
-    }
+    const last = new Date(`${current.startDate}T00:00:00`);
+    last.setDate(last.getDate() + MAX_RENTAL_DAYS - 1);
+    const endDate = date > toDateString(last) ? toDateString(last) : date;
+    if (isFree(current.startDate, endDate)) return { startDate: current.startDate, endDate };
   }
   return { startDate: date, endDate: date };
 }
@@ -193,8 +194,9 @@ export function validateRequest(
   if (listing.rentable === false) {
     throw new RentalError('This item is only for sale.');
   }
-  if (request.offeredPricePerDay != null && request.offeredPricePerDay < listing.pricePerDay) {
-    throw new RentalError('Offer at least the listed daily price.');
+  // Offers can be under the listed price as well as over it: the lender decides.
+  if (request.offeredPricePerDay != null && !(request.offeredPricePerDay > 0)) {
+    throw new RentalError('Offer a daily price above $0.');
   }
   if (listing.pickupSpots?.length && !listing.pickupSpots.includes(request.pickupSpot)) {
     throw new RentalError("Pick one of the lender's pickup spots.");

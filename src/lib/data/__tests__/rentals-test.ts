@@ -30,6 +30,7 @@ import {
   MEETING_TIMES,
   rangesOverlap,
   rentalDays,
+  MAX_RENTAL_DAYS,
   RentalError,
   reportIssue,
   reportNoShow,
@@ -149,10 +150,11 @@ describe('validateRequest', () => {
     expect(() => validateRequest(pending, listings[0], 'me', request, today)).not.toThrow();
   });
 
-  it('refuses an offer under the listed price', () => {
-    expect(() => validateRequest([], listings[0], 'me', { ...request, offeredPricePerDay: 1 }, today)).toThrow(
-      'listed daily price'
-    );
+  it('takes an offer under the listed price, but not $0 or less', () => {
+    const under = listings[0].pricePerDay / 2;
+    expect(() => validateRequest([], listings[0], 'me', { ...request, offeredPricePerDay: under }, today)).not.toThrow();
+    expect(() => validateRequest([], listings[0], 'me', { ...request, offeredPricePerDay: 0 }, today)).toThrow('above $0');
+    expect(() => validateRequest([], listings[0], 'me', { ...request, offeredPricePerDay: -3 }, today)).toThrow('above $0');
   });
 
   it('counts other open offers on the same dates', () => {
@@ -539,12 +541,18 @@ describe('picking borrow dates on the calendar', () => {
     expect(pickRange(first, '2026-10-23', free)).toEqual({ startDate: '2026-10-20', endDate: '2026-10-23' });
   });
 
-  it('starts over on an earlier day, a third tap, or a range that is too long', () => {
+  it('starts over on an earlier day or a third tap', () => {
     const range = { startDate: '2026-10-20', endDate: '2026-10-23' };
     expect(pickRange(range, '2026-10-25', free)).toEqual({ startDate: '2026-10-25', endDate: '2026-10-25' });
     const single = { startDate: '2026-10-20', endDate: '2026-10-20' };
     expect(pickRange(single, '2026-10-18', free)).toEqual({ startDate: '2026-10-18', endDate: '2026-10-18' });
-    expect(pickRange(single, '2026-11-10', free)).toEqual({ startDate: '2026-11-10', endDate: '2026-11-10' });
+  });
+
+  it('stops a return day past the longest borrow at the last allowed day', () => {
+    const single = { startDate: '2026-10-20', endDate: '2026-10-20' };
+    const capped = pickRange(single, '2026-11-10', free);
+    expect(capped).toEqual({ startDate: '2026-10-20', endDate: '2026-11-02' });
+    expect(rentalDays(capped!.startDate, capped!.endDate)).toBe(MAX_RENTAL_DAYS);
   });
 
   it('ignores unavailable days and never spans one', () => {

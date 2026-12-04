@@ -6,6 +6,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { padToColumns, useGridColumns } from '@/hooks/use-wide';
 import type { Listing } from '@/lib/data/types';
+import { useTabBarPadding } from '@/hooks/use-tab-bar-space';
 
 type ListingGridProps = {
   listings: Listing[];
@@ -18,6 +19,7 @@ const PAGE_SIZE = 20;
 
 /** Grid of listings (2 columns on a phone, up to 5 on a laptop) that keeps loading more as you scroll. */
 export function ListingGrid({ listings, header, emptyText = 'No listings yet.' }: ListingGridProps) {
+  const tabBarPadding = useTabBarPadding(Spacing.five);
   const [shown, setShown] = useState(PAGE_SIZE);
   const columns = useGridColumns();
   return (
@@ -38,7 +40,7 @@ export function ListingGrid({ listings, header, emptyText = 'No listings yet.' }
         </ThemedText>
       }
       columnWrapperStyle={styles.row}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[styles.content, tabBarPadding]}
       contentInsetAdjustmentBehavior="automatic"
     />
   );

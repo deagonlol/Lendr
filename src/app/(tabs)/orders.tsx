@@ -17,6 +17,7 @@ import { useCurrentUser } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
 import { READABLE_WIDTH, useIsWide } from '@/hooks/use-wide';
 import { useUser } from '@/hooks/use-users';
+import { useTabBarPadding } from '@/hooks/use-tab-bar-space';
 
 const SIDES = ['Rent/Buy', 'Lend/Sell'] as const;
 type Side = (typeof SIDES)[number];
@@ -60,6 +61,7 @@ export default function OrdersScreen() {
 }
 
 function OrdersScreenContent() {
+  const tabBarPadding = useTabBarPadding(Spacing.five);
   const user = useCurrentUser();
   const theme = useTheme();
   const wide = useIsWide();
@@ -126,7 +128,7 @@ function OrdersScreenContent() {
               {query.trim() ? 'No orders match your search.' : EMPTY[side][shownTab]}
             </ThemedText>
           }
-          contentContainerStyle={styles.list}
+          contentContainerStyle={[styles.list, tabBarPadding]}
           contentInsetAdjustmentBehavior="automatic"
           keyboardShouldPersistTaps="handled"
         />

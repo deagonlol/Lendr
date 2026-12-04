@@ -286,7 +286,7 @@ function OrderSummary({ title, imageUri, person, detail, status, tone, next }: O
   const theme = useTheme();
   return (
     <View style={styles.top}>
-      <Image
+      <Image accessibilityLabel=""
         source={imageUri}
         style={[styles.image, { backgroundColor: theme.background }]}
         contentFit="cover"

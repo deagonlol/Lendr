@@ -15,7 +15,7 @@ export function ShelfCard({ shelf, href }: { shelf: ShelfWithListings; href?: Hr
 
   function tile(uri: string | undefined, style: object) {
     return (
-      <Image
+      <Image accessibilityLabel=""
         source={uri}
         style={[style, { backgroundColor: theme.backgroundElement }]}
         contentFit="cover"

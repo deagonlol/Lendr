@@ -99,7 +99,7 @@ export default function SaleScreen() {
             onPress={() => router.push(`/listing/${listing.id}`)}
             accessibilityRole="link"
             style={styles.itemRow}>
-            <Image
+            <Image accessibilityLabel=""
               source={listing.imageUris[0]}
               style={[styles.thumb, { backgroundColor: theme.backgroundElement }]}
               contentFit="cover"

@@ -10,6 +10,8 @@ import { toggleSave } from '@/lib/data/saves';
 
 type SaveButtonProps = {
   listingId: string;
+  /** Names the heart for screen readers ("Save Navy blazer"), since a page shows many of them. */
+  listingTitle?: string;
   /** "overlay" sits on a photo; "inline" sits in text content. */
   variant?: 'overlay' | 'inline';
   /** Bigger, for the listing page's main photo. */
@@ -21,7 +23,7 @@ type SaveButtonProps = {
 };
 
 /** Heart that saves a listing, with the number of people who saved it. */
-export function SaveButton({ listingId, variant = 'overlay', large = false, onSaved, onLongPress }: SaveButtonProps) {
+export function SaveButton({ listingId, listingTitle, variant = 'overlay', large = false, onSaved, onLongPress }: SaveButtonProps) {
   const theme = useTheme();
   const { isSaved, count } = useSaveState(listingId);
 
@@ -35,7 +37,7 @@ export function SaveButton({ listingId, variant = 'overlay', large = false, onSa
       onLongPress={onLongPress && (() => requireSignIn('Log in to make shelves.') && onLongPress())}
       accessibilityRole="button"
       accessibilityState={{ selected: isSaved }}
-      accessibilityLabel={isSaved ? 'Unsave' : 'Save'}
+      accessibilityLabel={[isSaved ? 'Unsave' : 'Save', listingTitle].filter(Boolean).join(' ')}
       accessibilityHint={`${count} ${count === 1 ? 'person has' : 'people have'} saved this`}
       hitSlop={8}
       style={({ pressed }) => [

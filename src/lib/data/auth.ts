@@ -45,6 +45,20 @@ const authReadyStore = createStore(false);
 export const subscribeToAuthReady = authReadyStore.subscribe;
 export const getAuthReadySnapshot = authReadyStore.get;
 
+/**
+ * True when the last try to load listings failed (offline, or the server is down), so Home can say
+ * so and offer Retry instead of showing an empty page.
+ */
+const loadFailedStore = createStore(false);
+export const subscribeToLoadFailed = loadFailedStore.subscribe;
+export const getLoadFailedSnapshot = loadFailedStore.get;
+
+/** Tries the same start-up load again, after a failure. */
+export function retryLoad() {
+  loadFailedStore.set(false);
+  return restoreSession();
+}
+
 /** Loads the user's data and starts the session, unless they're banned. */
 async function enterApp(authUser: AuthUser): Promise<User> {
   await loadAppData(authUser.id, authUser.email ?? '');
@@ -67,14 +81,23 @@ async function enterApp(authUser: AuthUser): Promise<User> {
 
 /** Call once when the app opens: signs back in with the saved session, if any. */
 export async function restoreSession() {
+  let hadSession = false;
   try {
     const { data } = await supabase.auth.getSession();
-    if (data.session) await enterApp(data.session.user);
-    else await browseAsGuest();
-  } catch {
+    hadSession = data.session !== null;
+    if (data.session) {
+      await enterApp(data.session.user);
+      loadFailedStore.set(false);
+    } else await browseAsGuest();
+  } catch (error) {
     // Banned, offline, or the saved session expired: start signed out.
     clearAppData();
-    void browseAsGuest();
+    // Offline or a server error (not an AuthError like a ban): the saved session is still there, so
+    // say the account didn't load instead of quietly showing them signed out. Try again signs them in.
+    const accountDidNotLoad = hadSession && !(error instanceof AuthError);
+    void browseAsGuest().then(() => {
+      if (accountDidNotLoad) loadFailedStore.set(true);
+    });
   } finally {
     authReadyStore.set(true);
   }
@@ -89,12 +112,14 @@ supabase.auth.onAuthStateChange((event) => {
   }
 });
 
-/** Loads the listings guests can browse. Never throws: an empty feed beats a crash. */
+/** Loads the listings guests can browse. Never throws: on failure Home shows an error with Retry. */
 async function browseAsGuest() {
   try {
     await loadGuestData();
+    loadFailedStore.set(false);
   } catch {
-    // Offline, or the guest-browsing migration isn't applied: the feed stays empty.
+    // Offline, or the guest-browsing migration isn't applied.
+    loadFailedStore.set(true);
   }
 }
 

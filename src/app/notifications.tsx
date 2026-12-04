@@ -2,7 +2,6 @@ import { router, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { Button } from '@/components/button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
@@ -12,7 +11,6 @@ import { useCurrentUser } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
 import { FEED_DAYS, formatAgo, time, type FeedItem } from '@/lib/data/feed';
 import { markSeen } from '@/lib/notifications-seen';
-import { sendTestNotification } from '@/lib/schedule-reminders';
 
 /**
  * What happened: requests, pickups, returns, reviews, and messages, newest first. Opening it marks
@@ -22,7 +20,6 @@ export default function NotificationsScreen() {
   const user = useCurrentUser();
   const { items, seenAt } = useFeed();
   const now = useNow();
-  const [testStatus, setTestStatus] = useState<string | null>(null);
   // The last visit, held for this visit, so items stay under New while you read them.
   const [lastVisit, setLastVisit] = useState<number | undefined>(seenAt);
   if (lastVisit === undefined && seenAt !== undefined) setLastVisit(seenAt);
@@ -49,24 +46,6 @@ export default function NotificationsScreen() {
           <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
             Showing the last {FEED_DAYS} days.
           </ThemedText>
-        ) : null}
-        {__DEV__ ? (
-          <View style={styles.test}>
-            <Button
-              title="Send a test notification"
-              variant="secondary"
-              onPress={async () => {
-                setTestStatus('Scheduling…');
-                const problem = await sendTestNotification();
-                setTestStatus(problem ?? 'Sent. It shows up in about 5 seconds, even with the app open.');
-              }}
-            />
-            {testStatus ? (
-              <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
-                {testStatus}
-              </ThemedText>
-            ) : null}
-          </View>
         ) : null}
       </ScrollView>
     </ThemedView>
@@ -159,9 +138,6 @@ const styles = StyleSheet.create({
   text: {
     flex: 1,
     gap: 2,
-  },
-  test: {
-    gap: Spacing.two,
   },
   center: {
     textAlign: 'center',

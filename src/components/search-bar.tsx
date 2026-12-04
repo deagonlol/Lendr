@@ -22,6 +22,8 @@ export function SearchBar({ actions, style, ...rest }: SearchBarProps) {
         size={20}
       />
       <TextInput
+        // The placeholder isn't a name for screen readers; callers can pass a shorter one.
+        accessibilityLabel={rest.accessibilityLabel ?? rest.placeholder}
         placeholderTextColor={theme.textSecondary}
         style={[styles.input, { color: theme.text }, style]}
         {...rest}

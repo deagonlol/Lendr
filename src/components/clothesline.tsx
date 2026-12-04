@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, {
   Easing,
@@ -53,6 +53,11 @@ const SETTLE_MS = 600;
 const PAUSE_MS = 500;
 const FIRST_DELAY_MS = 400;
 
+// For useSyncExternalStore: false while hydrating the exported HTML (and in the build), true after.
+const noSubscribe = () => () => {};
+const isClient = () => true;
+const isBuild = () => false;
+
 /**
  * The loading clothesline, styled like the pitch deck: grey clothes with light clips on a grey line,
  * and Lendr's lime shorts. It slides across and lands on the shorts, over and over. Starts with the
@@ -60,13 +65,21 @@ const FIRST_DELAY_MS = 400;
  */
 export function Clothesline() {
   const reduceMotion = useReducedMotion();
-  const { width } = useWindowDimensions();
+  const windowWidth = useWindowDimensions().width;
+  // On the web this is in the exported HTML, built with no window and no motion setting. The first
+  // render matches that build exactly, or React throws the page away (hydration error #418); right
+  // after mount it fills the real screen. The added pieces start see-through and fade in with `rest`.
+  const hydrated = useSyncExternalStore(noSubscribe, isClient, isBuild);
+  const width = hydrated ? windowWidth : 0;
   const travel = useSharedValue(0);
   const settle = useSharedValue(0);
-  const rest = useSharedValue(reduceMotion ? 1 : 0);
+  const rest = useSharedValue(0);
 
   useEffect(() => {
-    if (reduceMotion) return;
+    if (reduceMotion) {
+      rest.set(1);
+      return;
+    }
     rest.set(withTiming(1, { duration: 300 }));
     const hold = (ms: number) => withTiming(0, { duration: ms });
     // 0 → 1 slides one full lap; back at 0 it looks identical, so the reset is invisible.

@@ -220,6 +220,7 @@ export default function ListingDetailScreen() {
               {/* One save button: tap to save, then add it to a shelf from the note that pops up; or hold it. */}
               <SaveButton
                 listingId={listing.id}
+                listingTitle={listing.title}
                 large
                 onSaved={showSavedNote}
                 onLongPress={() => router.push(`/add-to-shelf/${listing.id}`)}
