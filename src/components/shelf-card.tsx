@@ -7,7 +7,7 @@ import { Spacing } from '@/constants/theme';
 import type { ShelfWithListings } from '@/hooks/use-shelves';
 import { useTheme } from '@/hooks/use-theme';
 
-/** A shelf as a collage of its three newest pieces, with its name and size. */
+/** A shelf as a rounded collage of its three newest pieces, with its name and size below on the page, like the Wireframes Closet. */
 export function ShelfCard({ shelf, href }: { shelf: ShelfWithListings; href?: Href }) {
   const theme = useTheme();
   const [first, second, third] = shelf.listings.map((listing) => listing.imageUris[0]);
@@ -17,7 +17,7 @@ export function ShelfCard({ shelf, href }: { shelf: ShelfWithListings; href?: Hr
     return (
       <Image
         source={uri}
-        style={[style, { backgroundColor: uri ? theme.card : theme.backgroundElement }]}
+        style={[style, { backgroundColor: theme.backgroundElement }]}
         contentFit="cover"
         transition={150}
       />
@@ -29,7 +29,11 @@ export function ShelfCard({ shelf, href }: { shelf: ShelfWithListings; href?: Hr
       onPress={() => router.push(href ?? `/shelf/${shelf.id}`)}
       accessibilityRole="link"
       accessibilityLabel={`${shelf.name}, ${count} ${count === 1 ? 'piece' : 'pieces'}`}
-      style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
+      style={(state) => [
+        styles.card,
+        (state as { hovered?: boolean }).hovered && styles.hovered,
+        state.pressed && styles.pressed,
+      ]}>
       <View style={styles.collage}>
         {tile(first, styles.large)}
         <View style={styles.row}>
@@ -59,8 +63,11 @@ const styles = StyleSheet.create({
   pressed: {
     opacity: 0.7,
   },
+  hovered: {
+    opacity: 0.85,
+  },
   collage: {
-    borderRadius: 24,
+    borderRadius: 20,
     overflow: 'hidden',
     gap: GAP,
   },

@@ -8,6 +8,7 @@ import { SearchBar, SearchBarButton } from '@/components/search-bar';
 import { TabHeader } from '@/components/tab-header';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
+import { READABLE_WIDTH, useIsWide } from '@/hooks/use-wide';
 import { useBrowseListings } from '@/hooks/use-browse';
 import { useRentals } from '@/hooks/use-rentals';
 import { useTheme } from '@/hooks/use-theme';
@@ -61,6 +62,7 @@ export function SearchHeader({
   below,
   children,
 }: Props) {
+  const wide = useIsWide();
   const theme = useTheme();
   const [dropdown, setDropdown] = useState<'photo' | 'filters' | null>(null);
   /** Filters being picked in the dropdown, before "Show results". */
@@ -95,7 +97,7 @@ export function SearchHeader({
   }
 
   const bar = (
-    <View style={styles.searchWrap}>
+    <View style={[styles.searchWrap, wide && styles.wideSearch]}>
       <View style={styles.searchRow}>
         <View style={styles.searchBar}>
           <SearchBar
@@ -256,6 +258,11 @@ const styles = StyleSheet.create({
   },
   searchWrap: {
     zIndex: 10,
+  },
+  // A laptop: a normal-length search bar instead of one across the whole window.
+  wideSearch: {
+    width: '100%',
+    maxWidth: READABLE_WIDTH,
   },
   searchBar: {
     flex: 1,

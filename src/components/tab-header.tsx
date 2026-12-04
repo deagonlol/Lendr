@@ -7,6 +7,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Wordmark } from '@/components/wordmark';
 import { Spacing } from '@/constants/theme';
 import { useIsGuest } from '@/hooks/use-session';
+import { useIsWide } from '@/hooks/use-wide';
 
 type TabHeaderProps = {
   title: string;
@@ -21,6 +22,23 @@ type TabHeaderProps = {
  */
 export function TabHeader({ title, children, style }: TabHeaderProps) {
   const guest = useIsGuest();
+  const wide = useIsWide();
+  // On a laptop the logo, bell and profile photo are in the sidebar. Home's title is the logo, so
+  // its title row goes; the other tabs keep their name.
+  if (wide) {
+    return (
+      <View style={[styles.header, styles.wideHeader, style]}>
+        {title === 'Lendr' ? null : (
+          <View style={styles.titleRow}>
+            <ThemedText type="subtitle" themeColor="accent" numberOfLines={1} style={styles.title}>
+              {title}
+            </ThemedText>
+          </View>
+        )}
+        {children}
+      </View>
+    );
+  }
   return (
     <View style={[styles.header, style]}>
       <View style={styles.titleRow}>
@@ -50,6 +68,10 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.two,
     paddingBottom: Spacing.three,
     gap: Spacing.three,
+  },
+  // Same side padding as the page content below, so the search bar and cards line up.
+  wideHeader: {
+    paddingTop: Spacing.four,
   },
   titleRow: {
     flexDirection: 'row',

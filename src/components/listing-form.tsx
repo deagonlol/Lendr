@@ -11,6 +11,7 @@ import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
+import { READABLE_WIDTH } from '@/hooks/use-wide';
 import { useListings } from '@/hooks/use-listings';
 import { useCurrentUser } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
@@ -656,6 +657,10 @@ const styles = StyleSheet.create({
     padding: Spacing.three,
     paddingBottom: Spacing.six,
     gap: Spacing.four,
+    // Stays a readable width in a wide browser window (no effect on a phone).
+    width: '100%',
+    maxWidth: READABLE_WIDTH,
+    alignSelf: 'center',
   },
   photos: {
     gap: Spacing.two,

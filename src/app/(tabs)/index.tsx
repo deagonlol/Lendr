@@ -6,12 +6,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ComingUp } from '@/components/coming-up';
 import { ListingCard } from '@/components/listing-card';
+import { useRailArrows } from '@/components/rail-arrows';
 import { SearchHeader, type AppliedFilters } from '@/components/search-header';
 import { SearchView, type SearchParams } from '@/components/search-view';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { EVENT_ICONS } from '@/constants/event-icons';
 import { Fonts, Spacing } from '@/constants/theme';
+import { READABLE_WIDTH } from '@/hooks/use-wide';
 import { useBrowseListings, useTrendingListings } from '@/hooks/use-browse';
 import { useBorrowedListings } from '@/hooks/use-listings';
 import { useSavedListings } from '@/hooks/use-saves';
@@ -146,7 +148,7 @@ export default function HomeScreen() {
     for (const event of TILE_ORDER) {
       for (const category of CATEGORIES) {
         const count = everything.filter(
-          (listing) => listing.category === category && listing.events.includes(event)
+          (listing) => listing.category === category && listing.events.includes(event),
         ).length;
         if (count < MIN_COMBO) continue;
         combos.push({
@@ -180,7 +182,7 @@ export default function HomeScreen() {
           return { spec, listings };
         })
         .filter((row) => row.listings.length > 0),
-    [rows, trending, everything, forYou]
+    [rows, trending, everything, forYou],
   );
 
   // New on this device: show the quick tour once, after signing in (it lives behind log in).
@@ -260,7 +262,7 @@ export default function HomeScreen() {
             contentContainerStyle={styles.content}
             ListHeaderComponent={
               <View style={styles.listHeader}>
-                <View style={styles.padded}>
+                <View style={[styles.padded, styles.comingUp]}>
                   <ComingUp />
                 </View>
                 <View style={styles.section}>
@@ -270,11 +272,7 @@ export default function HomeScreen() {
                       on campus
                     </ThemedText>
                   </ThemedText>
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
-                    {TILE_ORDER.map((event) => (
-                      <EventTile key={event} event={event} onPress={() => openSearch({ event })} />
-                    ))}
-                  </ScrollView>
+                  <EventRow onPick={(event) => openSearch({ event })} />
                 </View>
               </View>
             }
@@ -282,6 +280,21 @@ export default function HomeScreen() {
         </SearchHeader>
       </SafeAreaView>
     </ThemedView>
+  );
+}
+
+/** The event icons (Game day, Career fair…): a sideways row, with arrows on a laptop. */
+function EventRow({ onPick }: { onPick: (event: EventTag) => void }) {
+  const rail = useRailArrows();
+  return (
+    <View style={styles.rail}>
+      <ScrollView {...rail.props} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+        {TILE_ORDER.map((event) => (
+          <EventTile key={event} event={event} onPress={() => onPick(event)} />
+        ))}
+      </ScrollView>
+      {rail.arrows}
+    </View>
   );
 }
 
@@ -307,6 +320,7 @@ function EventTile({ event, onPress }: { event: EventTag; onPress: () => void })
 type ListingRowProps = { spec: RowSpec; listings: Listing[]; onViewAll: (params: SearchParams) => void };
 
 const ListingRow = memo(function ListingRow({ spec, listings, onViewAll }: ListingRowProps) {
+  const rail = useRailArrows();
   return (
     <View style={styles.section}>
       <View style={[styles.padded, styles.sectionHeader]}>
@@ -321,20 +335,24 @@ const ListingRow = memo(function ListingRow({ spec, listings, onViewAll }: Listi
           </ThemedText>
         </Pressable>
       </View>
-      <FlatList
-        horizontal
-        data={listings}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <View style={styles.card}>
-            <ListingCard listing={item} />
-          </View>
-        )}
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.row}
-        initialNumToRender={3}
-        windowSize={3}
-      />
+      <View style={styles.rail}>
+        <FlatList
+          {...rail.props}
+          horizontal
+          data={listings}
+          keyExtractor={(item) => item.id}
+          renderItem={({ item }) => (
+            <View style={styles.card}>
+              <ListingCard listing={item} />
+            </View>
+          )}
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.row}
+          initialNumToRender={3}
+          windowSize={3}
+        />
+        {rail.arrows}
+      </View>
     </View>
   );
 });
@@ -342,6 +360,9 @@ const ListingRow = memo(function ListingRow({ spec, listings, onViewAll }: Listi
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  rail: {
+    position: 'relative',
   },
   content: {
     paddingBottom: Spacing.five,
@@ -353,6 +374,10 @@ const styles = StyleSheet.create({
   padded: {
     paddingHorizontal: Spacing.three,
     gap: Spacing.three,
+  },
+  // Same width as the search bar above it on a laptop (720px). Phones are narrower, so no effect.
+  comingUp: {
+    maxWidth: READABLE_WIDTH + 2 * Spacing.three,
   },
   section: {
     gap: Spacing.three,

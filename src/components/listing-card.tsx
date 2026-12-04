@@ -10,7 +10,11 @@ import { useTheme } from '@/hooks/use-theme';
 import type { Listing } from '@/lib/data/types';
 import { formatPrice, formatPricePerDay } from '@/lib/format';
 
-/** Memoized: Home shows hundreds of these, and a card only changes when its listing does. */
+/**
+ * A listing tile, like the Wireframes Home page: a dark grey card with the photo on top and the name,
+ * size · brand and lime price inside. Memoized: Home shows hundreds of these, and a card only changes
+ * when its listing does.
+ */
 export const ListingCard = memo(function ListingCard({ listing }: { listing: Listing }) {
   const theme = useTheme();
 
@@ -18,7 +22,13 @@ export const ListingCard = memo(function ListingCard({ listing }: { listing: Lis
     <Pressable
       onPress={() => router.push(`/listing/${listing.id}`)}
       accessibilityRole="link"
-      style={({ pressed }) => [styles.card, { backgroundColor: theme.card }, pressed && styles.pressed]}>
+      style={(state) => [
+        styles.card,
+        { backgroundColor: theme.backgroundCard },
+        // Hover (web only): a lighter card.
+        (state as { hovered?: boolean }).hovered && { backgroundColor: theme.backgroundElement },
+        state.pressed && styles.pressed,
+      ]}>
       <View>
         <Image
           source={listing.imageUris[0]}
@@ -29,20 +39,19 @@ export const ListingCard = memo(function ListingCard({ listing }: { listing: Lis
         <SaveButton listingId={listing.id} />
       </View>
       <View style={styles.info}>
-        <ThemedText type="smallBold" numberOfLines={1} style={{ color: theme.background }}>
+        <ThemedText type="smallBold" numberOfLines={1}>
           {listing.title}
         </ThemedText>
         <ThemedText type="small" numberOfLines={1} style={{ color: theme.textSecondary }}>
           {listing.brand ? `${listing.size} · ${listing.brand}` : `Size ${listing.size}`}
         </ThemedText>
-        <ThemedText type="small" numberOfLines={2} style={{ color: theme.accent }}>
+        {/* Just the rental price; the buy price is on the listing page. */}
+        <ThemedText type="smallBold" numberOfLines={1} style={{ color: theme.accent }}>
           {listing.soldAt
             ? 'Sold'
             : listing.rentable === false
               ? `${formatPrice(listing.salePrice ?? 0)} to buy`
-              : `${formatPricePerDay(listing.pricePerDay)}${
-                  listing.salePrice != null ? ` · ${formatPrice(listing.salePrice)} to buy` : ''
-                }`}
+              : formatPricePerDay(listing.pricePerDay)}
         </ThemedText>
       </View>
     </Pressable>
@@ -52,7 +61,7 @@ export const ListingCard = memo(function ListingCard({ listing }: { listing: Lis
 const styles = StyleSheet.create({
   card: {
     flex: 1,
-    borderRadius: 24,
+    borderRadius: 20,
     overflow: 'hidden',
   },
   pressed: {

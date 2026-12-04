@@ -147,12 +147,17 @@ const styles = StyleSheet.create({
     lineHeight: 34,
     textAlign: 'center',
   },
+  // Short lines in a wide window. No effect on a phone, which is narrower than these.
   body: {
     fontSize: 16,
     lineHeight: 24,
     textAlign: 'center',
+    maxWidth: 520,
   },
   bottom: {
+    width: '100%',
+    maxWidth: 440,
+    alignSelf: 'center',
     padding: Spacing.four,
     gap: Spacing.four,
   },

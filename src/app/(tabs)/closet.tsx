@@ -14,6 +14,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { GuestGate } from '@/components/guest-gate';
 import { Spacing } from '@/constants/theme';
+import { padToColumns, useGridColumns } from '@/hooks/use-wide';
 import { useListingsByOwner } from '@/hooks/use-listings';
 import { useSavedListings } from '@/hooks/use-saves';
 import { useCurrentUser } from '@/hooks/use-session';
@@ -37,6 +38,7 @@ export default function ClosetScreen() {
 }
 
 function ClosetScreenContent() {
+  const columns = useGridColumns();
   const user = useCurrentUser();
   const saved = useSavedListings(user.id);
   const mine = useListingsByOwner(user.id);
@@ -94,12 +96,13 @@ function ClosetScreenContent() {
           <ListingGrid listings={shownPieces} emptyText="Nothing on your shelves matches." />
         ) : (
           <FlatList
-            data={[allSaved, ...shelves]}
-            keyExtractor={(shelf) => shelf.id}
-            numColumns={2}
+            key={columns}
+            data={padToColumns([allSaved, ...shelves], columns)}
+            keyExtractor={(shelf, index) => shelf?.id ?? `empty-${index}`}
+            numColumns={columns}
             renderItem={({ item }) => (
               <View style={styles.cell}>
-                <ShelfCard shelf={item} href={item.id === ALL_SAVED_ID ? '/saved' : undefined} />
+                {item ? <ShelfCard shelf={item} href={item.id === ALL_SAVED_ID ? '/saved' : undefined} /> : null}
               </View>
             )}
             ListHeaderComponent={
@@ -122,6 +125,9 @@ function ClosetScreenContent() {
 }
 
 const styles = StyleSheet.create({
+  cell: {
+    flex: 1,
+  },
   container: {
     flex: 1,
   },
@@ -144,7 +150,4 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
   },
   // Keeps a lone shelf in the last row at half width instead of stretching.
-  cell: {
-    flex: 1 / 2,
-  },
 });

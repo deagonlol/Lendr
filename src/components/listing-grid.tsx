@@ -4,6 +4,7 @@ import { FlatList, StyleSheet, View } from 'react-native';
 import { ListingCard } from '@/components/listing-card';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
+import { padToColumns, useGridColumns } from '@/hooks/use-wide';
 import type { Listing } from '@/lib/data/types';
 
 type ListingGridProps = {
@@ -15,20 +16,20 @@ type ListingGridProps = {
 /** Cards rendered at first and added each time the end comes into view. */
 const PAGE_SIZE = 20;
 
-/** Two-column grid that keeps loading more as you scroll. */
+/** Grid of listings (2 columns on a phone, up to 5 on a laptop) that keeps loading more as you scroll. */
 export function ListingGrid({ listings, header, emptyText = 'No listings yet.' }: ListingGridProps) {
   const [shown, setShown] = useState(PAGE_SIZE);
+  const columns = useGridColumns();
   return (
     <FlatList
-      data={listings.slice(0, shown)}
+      key={columns}
+      data={padToColumns(listings.slice(0, shown), columns)}
       onEndReached={() => setShown((count) => (count < listings.length ? count + PAGE_SIZE : count))}
       onEndReachedThreshold={0.6}
-      keyExtractor={(item) => item.id}
-      numColumns={2}
+      keyExtractor={(item, index) => item?.id ?? `empty-${index}`}
+      numColumns={columns}
       renderItem={({ item }) => (
-        <View style={styles.cell}>
-          <ListingCard listing={item} />
-        </View>
+        <View style={styles.cell}>{item ? <ListingCard listing={item} /> : null}</View>
       )}
       ListHeaderComponent={header}
       ListEmptyComponent={
@@ -52,9 +53,8 @@ const styles = StyleSheet.create({
   row: {
     gap: Spacing.three,
   },
-  // Keeps a lone card in the last row at half width instead of stretching.
   cell: {
-    flex: 1 / 2,
+    flex: 1,
   },
   empty: {
     textAlign: 'center',

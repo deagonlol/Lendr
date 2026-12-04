@@ -15,6 +15,7 @@ import { useListing } from '@/hooks/use-listings';
 import { useOrders, type OrderItem } from '@/hooks/use-rentals';
 import { useCurrentUser } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
+import { READABLE_WIDTH, useIsWide } from '@/hooks/use-wide';
 import { useUser } from '@/hooks/use-users';
 
 const SIDES = ['Rent/Buy', 'Lend/Sell'] as const;
@@ -61,6 +62,7 @@ export default function OrdersScreen() {
 function OrdersScreenContent() {
   const user = useCurrentUser();
   const theme = useTheme();
+  const wide = useIsWide();
   const [side, setSide] = useState<Side>('Rent/Buy');
   const [tab, setTab] = useState<Tab>('active');
   const [query, setQuery] = useState('');
@@ -74,7 +76,8 @@ function OrdersScreenContent() {
 
   return (
     <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.container} edges={['top']}>
+      {/* A laptop: a readable column, centered, instead of order cards across the whole window. */}
+      <SafeAreaView style={[styles.container, wide && styles.readable]} edges={['top']}>
         <TabHeader title="My Orders">
           <SearchBar
             value={query}
@@ -173,6 +176,11 @@ function RequestBanner({ first, count, onReview }: { first: OrderItem; count: nu
 }
 
 const styles = StyleSheet.create({
+  readable: {
+    width: '100%',
+    maxWidth: READABLE_WIDTH,
+    alignSelf: 'center',
+  },
   container: {
     flex: 1,
   },

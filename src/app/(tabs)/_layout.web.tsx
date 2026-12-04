@@ -6,17 +6,21 @@ import { Fonts } from "@/constants/theme";
 import { useUnreadChatCount } from "@/hooks/use-conversations";
 import { requireSignIn } from "@/hooks/use-session";
 import { useTheme } from "@/hooks/use-theme";
+import { useIsWide } from "@/hooks/use-wide";
 
 /**
- * Web uses JS tabs: a regular bottom bar, since native tabs are built for iOS and Android.
- * Same tabs and order as the native bar: Home, Closet, Lend, Inbox, Orders.
+ * Web uses JS tabs, since native tabs are built for iOS and Android. Same tabs and order as the
+ * native bar: Home, Closet, Lend, Inbox, Orders. On a laptop the bar is hidden: the sidebar
+ * (components/wide-sidebar.tsx) takes its place on every screen.
  */
 export default function TabLayout() {
   const theme = useTheme();
   const unreadChats = useUnreadChatCount();
+  const wide = useIsWide();
 
   return (
     <Tabs
+      tabBar={wide ? () => null : undefined}
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: theme.accent,
