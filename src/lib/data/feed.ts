@@ -85,6 +85,18 @@ export function feedFor(input: FeedInput, now: Date): FeedItem[] {
   }
 
   for (const sale of sales) {
+    if (sale.pickedUpAt && (sale.sellerId === userId || sale.buyerId === userId)) {
+      const selling = sale.sellerId === userId;
+      items.push({
+        key: `sale-picked-up-${sale.id}`,
+        at: sale.pickedUpAt,
+        title: selling
+          ? `${firstNameOf(sale.buyerId)} picked up your ${itemOf(sale.listingId)}`
+          : `You bought the ${itemOf(sale.listingId)}`,
+        tone: 'muted',
+        href: `/sale/${sale.id}`,
+      });
+    }
     if (sale.sellerId !== userId) continue;
     items.push({
       key: `buy-${sale.id}`,

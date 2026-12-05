@@ -64,6 +64,6 @@ const styles = StyleSheet.create({
   },
   text: {
     fontSize: 12,
-    lineHeight: 18,
+    lineHeight: 16,
   },
 });

@@ -12,6 +12,8 @@ type ChipGroupProps<T extends string> = {
   allowDeselect?: boolean;
   /** Full-width lime/dark track, like the Orders Rented | Lent toggle. */
   variant?: 'chips' | 'segment';
+  /** What each chip says, when it isn't the value itself (e.g. a date). */
+  labelOf?: (option: T) => string;
 };
 
 /** Single-select row of chips. */
@@ -21,6 +23,7 @@ export function ChipGroup<T extends string>({
   onChange,
   allowDeselect = false,
   variant = 'chips',
+  labelOf,
 }: ChipGroupProps<T>) {
   const theme = useTheme();
   const segment = variant === 'segment';
@@ -32,7 +35,7 @@ export function ChipGroup<T extends string>({
         return (
           <Chip
             key={option}
-            label={option}
+            label={labelOf ? labelOf(option) : option}
             selected={selected}
             fill={segment}
             onPress={() => onChange(selected && allowDeselect ? null : option)}

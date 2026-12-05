@@ -17,6 +17,8 @@ export function TextField({ label, style, multiline, variant = 'field', ...rest 
 
   const input = (
     <TextInput
+      // Screen readers say the field's label (the text above it), or else its placeholder.
+      accessibilityLabel={label ?? rest.placeholder}
       placeholderTextColor={contrast ? theme.background : theme.textSecondary}
       multiline={multiline}
       style={[

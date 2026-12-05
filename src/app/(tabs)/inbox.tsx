@@ -18,6 +18,7 @@ import { useCurrentUser } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
 import { useIsWide } from '@/hooks/use-wide';
 import { formatMessageTime } from '@/lib/format';
+import { useTabBarPadding } from '@/hooks/use-tab-bar-space';
 
 /** Same split as Orders: chats about things you rent or buy, and chats about your own listings. */
 const FILTERS = ['All', 'Rent/Buy', 'Lend/Sell'] as const;
@@ -39,6 +40,7 @@ export default function InboxScreen() {
 }
 
 function InboxScreenContent() {
+  const tabBarPadding = useTabBarPadding(Spacing.five);
   const summaries = useConversationSummaries();
   const wide = useIsWide();
   const theme = useTheme();
@@ -87,7 +89,7 @@ function InboxScreenContent() {
             {query.trim() ? 'No conversations match your search.' : EMPTY[filter]}
           </ThemedText>
         }
-        contentContainerStyle={styles.list}
+        contentContainerStyle={[styles.list, tabBarPadding]}
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
       />
@@ -168,7 +170,7 @@ function ConversationRow({ summary, selected = false, onOpen }: ConversationRowP
         </ThemedText>
       </View>
       {listing ? (
-        <Image
+        <Image accessibilityLabel=""
           source={listing.imageUris[0]}
           style={[styles.thumb, { backgroundColor: theme.backgroundElement }]}
           contentFit="cover"

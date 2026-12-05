@@ -68,7 +68,7 @@ export default function TourScreen() {
       <Stack.Screen options={{ headerShown: false }} />
       <SafeAreaView style={styles.container}>
         <View style={styles.top}>
-          <Pressable onPress={finish} accessibilityRole="button" hitSlop={12}>
+          <Pressable onPress={finish} accessibilityRole="button" hitSlop={12} style={styles.skip}>
             <ThemedText type="smallBold" themeColor="textSecondary">
               Skip
             </ThemedText>
@@ -120,13 +120,20 @@ export default function TourScreen() {
 }
 
 const styles = StyleSheet.create({
+  // A 44pt tap target around the small word (hitSlop doesn't widen it on the web).
+  skip: {
+    minHeight: 44,
+    paddingHorizontal: Spacing.three,
+    marginRight: -Spacing.three,
+    justifyContent: 'center',
+  },
   container: {
     flex: 1,
   },
   top: {
     alignItems: 'flex-end',
     paddingHorizontal: Spacing.four,
-    paddingTop: Spacing.three,
+    paddingTop: Spacing.one, // the 44pt Skip target keeps the word where it was
   },
   slide: {
     alignItems: 'center',

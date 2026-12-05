@@ -158,7 +158,7 @@ export function ChatThread({ id, draft, embedded = false }: ChatThreadProps) {
                   { backgroundColor: theme.backgroundElement },
                   pressed && styles.dimmed,
                 ]}>
-                <Image
+                <Image accessibilityLabel=""
                   source={listing.imageUris[0]}
                   style={[styles.listingThumb, { backgroundColor: theme.background }]}
                   contentFit="cover"
@@ -261,6 +261,7 @@ export function ChatThread({ id, draft, embedded = false }: ChatThreadProps) {
                 value={text}
                 onChangeText={setText}
                 placeholder="Write a message…"
+                accessibilityLabel={otherUser ? `Message to ${otherFirstName}` : 'Message'}
                 placeholderTextColor={theme.textSecondary}
                 multiline
                 style={[styles.input, { backgroundColor: theme.backgroundElement, color: theme.text }]}
@@ -406,8 +407,8 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: 6,
   },
   time: {
-    fontSize: 11,
-    lineHeight: 14,
+    fontSize: 12,
+    lineHeight: 16,
     paddingHorizontal: Spacing.one,
   },
   composerWrap: {

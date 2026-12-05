@@ -11,12 +11,13 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { GuestGate } from '@/components/guest-gate';
 import { Spacing } from '@/constants/theme';
-import { useListing } from '@/hooks/use-listings';
+import { useOrderListing } from '@/hooks/use-listings';
 import { useOrders, type OrderItem } from '@/hooks/use-rentals';
 import { useCurrentUser } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
 import { READABLE_WIDTH, useIsWide } from '@/hooks/use-wide';
 import { useUser } from '@/hooks/use-users';
+import { useTabBarPadding } from '@/hooks/use-tab-bar-space';
 
 const SIDES = ['Rent/Buy', 'Lend/Sell'] as const;
 type Side = (typeof SIDES)[number];
@@ -60,6 +61,7 @@ export default function OrdersScreen() {
 }
 
 function OrdersScreenContent() {
+  const tabBarPadding = useTabBarPadding(Spacing.five);
   const user = useCurrentUser();
   const theme = useTheme();
   const wide = useIsWide();
@@ -126,7 +128,7 @@ function OrdersScreenContent() {
               {query.trim() ? 'No orders match your search.' : EMPTY[side][shownTab]}
             </ThemedText>
           }
-          contentContainerStyle={styles.list}
+          contentContainerStyle={[styles.list, tabBarPadding]}
           contentInsetAdjustmentBehavior="automatic"
           keyboardShouldPersistTaps="handled"
         />
@@ -139,7 +141,7 @@ function OrdersScreenContent() {
 function RequestBanner({ first, count, onReview }: { first: OrderItem; count: number; onReview: () => void }) {
   const theme = useTheme();
   const listingId = first.kind === 'rental' ? first.rental.listingId : first.sale.listingId;
-  const listing = useListing(listingId);
+  const listing = useOrderListing(listingId);
   const asker = useUser(first.kind === 'rental' ? first.rental.borrowerId : first.sale.buyerId);
   const want = first.kind === 'rental' ? 'wants to borrow' : 'wants to buy';
   const title = `${count} request${count === 1 ? '' : 's'} waiting`;

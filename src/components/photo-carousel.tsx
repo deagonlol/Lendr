@@ -12,7 +12,7 @@ import {
   type ScrollViewInstance,
 } from 'react-native';
 
-import { Spacing } from '@/constants/theme';
+import { Colors, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type PhotoCarouselProps = {
@@ -64,7 +64,7 @@ export function PhotoCarousel({ uris, label, children }: PhotoCarouselProps) {
           scrollEventThrottle={16}
           accessibilityLabel={`${label}, photo ${index + 1} of ${uris.length}`}>
           {uris.map((uri, i) => (
-            <Image
+            <Image accessibilityLabel={`${label}, photo ${i + 1}`}
               key={`${uri}-${i}`}
               source={uri}
               style={[styles.photo, { width, backgroundColor: theme.backgroundElement }]}
@@ -87,7 +87,7 @@ export function PhotoCarousel({ uris, label, children }: PhotoCarouselProps) {
             {uris.map((uri, i) => (
               <View
                 key={`${uri}-${i}`}
-                style={[styles.dot, { backgroundColor: i === index ? '#fff' : 'rgba(255,255,255,0.5)' }]}
+                style={[styles.dot, { backgroundColor: Colors.onPhoto, opacity: i === index ? 1 : 0.5 }]}
               />
             ))}
           </View>
@@ -143,7 +143,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(0,0,0,0.45)',
+    backgroundColor: Colors.photoOverlay,
   },
   arrowLeft: {
     left: Spacing.three,

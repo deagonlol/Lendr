@@ -131,8 +131,7 @@ export function AvailabilityCalendar({
           disabled={monthOffset === 0}
           accessibilityRole="button"
           accessibilityLabel="Previous month"
-          hitSlop={8}
-          style={monthOffset === 0 && styles.hidden}>
+          style={[styles.arrow, monthOffset === 0 && styles.hidden]}>
           <ThemedText>‹</ThemedText>
         </Pressable>
         <ThemedText type="smallBold">{monthLabel}</ThemedText>
@@ -141,8 +140,7 @@ export function AvailabilityCalendar({
           disabled={monthOffset === MONTHS_AHEAD - 1}
           accessibilityRole="button"
           accessibilityLabel="Next month"
-          hitSlop={8}
-          style={monthOffset === MONTHS_AHEAD - 1 && styles.hidden}>
+          style={[styles.arrow, monthOffset === MONTHS_AHEAD - 1 && styles.hidden]}>
           <ThemedText>›</ThemedText>
         </Pressable>
       </View>
@@ -242,7 +240,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: Spacing.two,
+  },
+  // A full-size tap target for the small ‹ › (hitSlop doesn't widen it on the web).
+  arrow: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   hidden: {
     opacity: 0,

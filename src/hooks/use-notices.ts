@@ -1,7 +1,7 @@
 import { router, type Href } from 'expo-router';
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 
-import { useListings } from '@/hooks/use-listings';
+import { useListings, useOrderListings } from '@/hooks/use-listings';
 import { useNow } from '@/hooks/use-now';
 import { useProposals } from '@/hooks/use-proposals';
 import { useRentals } from '@/hooks/use-rentals';
@@ -25,7 +25,10 @@ export function useFeed() {
   const sales = useSales();
   const proposals = useProposals();
   const reviews = useReviewsAbout(user.id);
-  const listings = useListings();
+  const liveListings = useListings();
+  const orderListings = useOrderListings();
+  // Past orders' listings too, so a deleted or paused item still has its name here.
+  const listings = useMemo(() => [...liveListings, ...orderListings], [liveListings, orderListings]);
   const conversations = useSyncExternalStore(subscribeToConversations, getConversationsSnapshot, getConversationsSnapshot);
   const messages = useSyncExternalStore(subscribeToMessages, getMessagesSnapshot, getMessagesSnapshot);
   const users = useSyncExternalStore(subscribeToUsers, getUsersSnapshot, getUsersSnapshot);

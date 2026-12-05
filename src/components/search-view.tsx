@@ -232,7 +232,7 @@ export function SearchView({
       ) : null}
       {photoSearch ? (
         <View style={styles.photoSearch}>
-          <Image source={{ uri: photoSearch.uri }} style={styles.photoThumb} contentFit="cover" />
+          <Image accessibilityLabel="" source={{ uri: photoSearch.uri }} style={styles.photoThumb} contentFit="cover" />
           <ThemedText type="small" themeColor="textSecondary" style={styles.flex}>
             Similar to your photo
           </ThemedText>

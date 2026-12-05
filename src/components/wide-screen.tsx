@@ -225,7 +225,7 @@ const styles = StyleSheet.create({
     padding: Spacing.five,
   },
   backdrop: {
-    backgroundColor: 'rgba(0, 0, 0, 0.65)',
+    backgroundColor: Colors.scrim,
   },
   dialog: {
     width: '100%',

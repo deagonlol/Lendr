@@ -51,7 +51,7 @@ export default function AddToShelfScreen() {
                 { backgroundColor: theme.backgroundElement },
                 (pressed || busyId === item.id) && styles.pressed,
               ]}>
-              <Image
+              <Image accessibilityLabel=""
                 source={item.listings[0]?.imageUris[0]}
                 style={[styles.thumb, { backgroundColor: theme.backgroundSelected }]}
                 contentFit="contain"

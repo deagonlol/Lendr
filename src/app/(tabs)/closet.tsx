@@ -20,6 +20,7 @@ import { useSavedListings } from '@/hooks/use-saves';
 import { useCurrentUser } from '@/hooks/use-session';
 import { useShelves, type ShelfWithListings } from '@/hooks/use-shelves';
 import { listingMentions } from '@/lib/data/listings';
+import { useTabBarPadding } from '@/hooks/use-tab-bar-space';
 
 const VIEWS = ['Rack', 'Shelves'] as const;
 const ALL_SAVED_ID = 'all-saved';
@@ -38,6 +39,7 @@ export default function ClosetScreen() {
 }
 
 function ClosetScreenContent() {
+  const tabBarPadding = useTabBarPadding(Spacing.five);
   const columns = useGridColumns();
   const user = useCurrentUser();
   const saved = useSavedListings(user.id);
@@ -115,7 +117,7 @@ function ClosetScreenContent() {
               </View>
             }
             columnWrapperStyle={styles.row}
-            contentContainerStyle={styles.list}
+            contentContainerStyle={[styles.list, tabBarPadding]}
             contentInsetAdjustmentBehavior="automatic"
             keyboardShouldPersistTaps="handled"
           />

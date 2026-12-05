@@ -103,7 +103,8 @@ export default function ProposeScreen() {
   // The price is settled once a borrow is confirmed; lenders can go below their listed price.
   const priceEditable = kind !== 'change';
   const perDay = priceEditable ? Number(price) : current.pricePerDay;
-  const priceOk = Number.isFinite(perDay) && perDay >= 0 && (isLender || perDay >= listing.pricePerDay);
+  // Lenders can go down to $0; borrowers can offer any price above $0 (under the listing's too).
+  const priceOk = Number.isFinite(perDay) && (isLender ? perDay >= 0 : perDay > 0);
 
   const today = toDateString(now);
   const nowTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
@@ -172,7 +173,7 @@ export default function ProposeScreen() {
               {range
                 ? range.startDate === range.endDate
                   ? `${formatDay(range.startDate)}. Tap a later day to extend, up to ${MAX_RENTAL_DAYS} days.`
-                  : `Pick up ${formatDay(range.startDate)} · Return by ${formatDay(range.endDate)}`
+                  : `Pick up ${formatDay(range.startDate)} · Return by ${formatDay(range.endDate)}${rentalDays(range.startDate, range.endDate) === MAX_RENTAL_DAYS ? ` (${MAX_RENTAL_DAYS} days is the longest)` : ''}`
                 : 'Tap the pickup day.'}
             </ThemedText>
             <AvailabilityCalendar
@@ -215,7 +216,7 @@ export default function ProposeScreen() {
               <ThemedText type="small" themeColor={price !== '' && !priceOk ? 'danger' : 'textSecondary'}>
                 {isLender
                   ? `Your listed price is ${formatPrice(listing.pricePerDay)}/day. You can go lower.`
-                  : `At least the listed ${formatPrice(listing.pricePerDay)}/day.`}
+                  : `Listed at ${formatPrice(listing.pricePerDay)}/day. You can offer less or more.`}
               </ThemedText>
               {range && priceOk ? (
                 <PriceBreakdown

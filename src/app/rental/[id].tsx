@@ -5,6 +5,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View
 
 import { Avatar } from '@/components/avatar';
 import { Button } from '@/components/button';
+import { HandoffCode, HandoffCodeEntry } from '@/components/handoff-code';
 import { ConditionPhotos } from '@/components/condition-photos';
 import { PickupSpotRow, WalkingTimesPrompt } from '@/components/pickup-spots';
 import { PriceBreakdown } from '@/components/price-breakdown';
@@ -14,8 +15,8 @@ import { ReviewCard } from '@/components/review-card';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Fonts, Spacing } from '@/constants/theme';
-import { useListing } from '@/hooks/use-listings';
+import { Spacing } from '@/constants/theme';
+import { useOrderListing } from '@/hooks/use-listings';
 import { useNow } from '@/hooks/use-now';
 import { useOpenProposal } from '@/hooks/use-proposals';
 import { useRental } from '@/hooks/use-rentals';
@@ -36,6 +37,7 @@ import {
   declineRequest,
   formatRemainingTime,
   isExpiredRequest,
+  isPickupPassed,
   ISSUE_REPORT_WINDOW_HOURS,
   LENDER_LOST_REPORT_DAYS,
   rentalDays,
@@ -62,7 +64,7 @@ const STEPS: { status: RentalStatus; label: string }[] = [
 export default function RentalScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const rental = useRental(id);
-  const listing = useListing(rental?.listingId);
+  const listing = useOrderListing(rental?.listingId);
   const user = useCurrentUser();
   const now = useNow();
   const theme = useTheme();
@@ -119,7 +121,11 @@ export default function RentalScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      <Stack.Screen options={{ title: STATUS_LABELS[rental.status] }} />
+      <Stack.Screen
+        options={{
+          title: isPickupPassed(rental, toDateString(now)) ? 'Pickup day passed' : STATUS_LABELS[rental.status],
+        }}
+      />
       <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView
           contentContainerStyle={styles.content}
@@ -130,7 +136,7 @@ export default function RentalScreen() {
               onPress={() => router.push(`/listing/${listing.id}`)}
               accessibilityRole="link"
               style={styles.itemRow}>
-              <Image
+              <Image accessibilityLabel=""
                 source={listing.imageUris[0]}
                 style={[styles.thumb, { backgroundColor: theme.backgroundElement }]}
                 contentFit="cover"
@@ -206,8 +212,12 @@ export default function RentalScreen() {
             <Card>
               <ThemedText>
                 {expired
-                  ? `This request expired: the pickup day passed. Send ${firstName} a counter-offer with new dates, or decline it.`
-                  : `${firstName} wants to borrow this${dailyPrice != null ? ` for ${formatPrice(dailyPrice)}/day` : ''}. Accept to lock in the dates.`}
+                  ? `Expired: the pickup day passed. Counter with new dates, or decline.`
+                  : `${firstName} wants to borrow this${dailyPrice != null ? ` for ${formatPrice(dailyPrice)}/day` : ''}${
+                      listing && dailyPrice != null && dailyPrice < listing.pricePerDay
+                        ? ` (you listed ${formatPrice(listing.pricePerDay)})`
+                        : ''
+                    }. Accept to lock in the dates.`}
               </ThemedText>
               <View style={styles.row}>
                 <Button
@@ -232,7 +242,7 @@ export default function RentalScreen() {
                 {proposal
                   ? `${firstName} sent a counter-offer above.`
                   : expired
-                    ? 'Your request expired: the pickup day passed. Pick new dates to send it again.'
+                    ? 'Expired: the pickup day passed. Pick new dates to resend.'
                     : `Waiting for ${firstName} to respond.`}
               </ThemedText>
               {!proposal ? (
@@ -246,13 +256,13 @@ export default function RentalScreen() {
             <Card>
               {role === 'lender' ? (
                 <>
-                  <ThemedText>At pickup, show {firstName} this code. They enter it to confirm the handoff.</ThemedText>
-                  <Code value={rental.pickupCode} />
+                  <ThemedText>Show {firstName} this code at pickup.</ThemedText>
+                  <HandoffCode value={rental.pickupCode} />
                 </>
               ) : (
                 <>
-                  <ThemedText>At pickup, ask {firstName} for the code on their screen and enter it here.</ThemedText>
-                  <CodeEntry
+                  <ThemedText>At pickup, enter the code on {firstName}’s screen.</ThemedText>
+                  <HandoffCodeEntry
                     value={code}
                     onChange={setCode}
                     onSubmit={() => run(() => submitPickupCode(rental.id, code))}
@@ -306,12 +316,12 @@ export default function RentalScreen() {
               {role === 'borrower' ? (
                 <>
                   <ThemedText>When you return it, show {firstName} this code.</ThemedText>
-                  <Code value={rental.returnCode} />
+                  <HandoffCode value={rental.returnCode} />
                 </>
               ) : (
                 <>
                   <ThemedText>When it comes back, enter the code on {firstName}’s screen.</ThemedText>
-                  <CodeEntry
+                  <HandoffCodeEntry
                     value={code}
                     onChange={setCode}
                     onSubmit={() => run(() => submitReturnCode(rental.id, code))}
@@ -324,7 +334,7 @@ export default function RentalScreen() {
                   <>
                     <ThemedText type="smallBold" themeColor="danger">
                       {role === 'borrower'
-                        ? `You’ll owe ${firstName} ${owedLabel}. If you find it, you can still return it and the fee goes away.`
+                        ? `You’ll owe ${firstName} ${owedLabel}. Return it later and the fee goes away.`
                         : `${firstName} will owe you ${owedLabel}, and this listing will be paused. If it turns up, you can still enter the return code.`}
                     </ThemedText>
                     <View style={styles.row}>
@@ -359,13 +369,13 @@ export default function RentalScreen() {
               </ThemedText>
               {role === 'borrower' ? (
                 <>
-                  <ThemedText>Found it? Return it to {firstName} and show them this code. The fee goes away.</ThemedText>
-                  <Code value={rental.returnCode} />
+                  <ThemedText>Found it? Show {firstName} this code when you return it.</ThemedText>
+                  <HandoffCode value={rental.returnCode} />
                 </>
               ) : (
                 <>
-                  <ThemedText>If it turns up, enter the code on {firstName}’s screen to mark it returned.</ThemedText>
-                  <CodeEntry value={code} onChange={setCode} onSubmit={() => run(() => submitReturnCode(rental.id, code))} label="Confirm return" />
+                  <ThemedText>If it turns up, enter the code on {firstName}’s screen.</ThemedText>
+                  <HandoffCodeEntry value={code} onChange={setCode} onSubmit={() => run(() => submitReturnCode(rental.id, code))} label="Confirm return" />
                 </>
               )}
             </Card>
@@ -407,7 +417,7 @@ export default function RentalScreen() {
               {canReview(rental, user.id, allReviews, now) ? (
                 <>
                   <ThemedText type="small" themeColor="textSecondary">
-                    {reviewDaysLeft(rental, now)} days left to review. Reviews stay hidden until you both review.
+                    {reviewDaysLeft(rental, now)} days left to review. Hidden until you both do.
                   </ThemedText>
                   <Button title={`Review ${firstName}`} onPress={() => router.push(`/review/${rental.id}`)} />
                 </>
@@ -476,7 +486,7 @@ function endedMessage(rental: Rental, role: 'borrower' | 'lender', userId: strin
       return role === 'borrower' ? 'You cancelled this borrow.' : `${firstName} cancelled this borrow.`;
     case 'no_show':
       return rental.noShowReportedBy === userId
-        ? `You reported that ${firstName} didn’t show up. Our team will follow up.`
+        ? `You reported a no-show. We’ll follow up.`
         : `${firstName} reported a missed pickup. If that’s wrong, contact support.`;
     default:
       return '';
@@ -497,7 +507,7 @@ function lostMessage(
       : `${firstName} marked this item lost because it wasn’t returned. You owe ${owedLabel}. If you did return it, report a problem below.`;
   }
   return reportedByMe
-    ? `You marked this item lost. ${firstName} owes you ${owedLabel}. The listing is paused; turn on “Open to borrow” in Edit listing if it comes back.`
+    ? `Marked lost. ${firstName} owes you ${owedLabel}. The listing is paused until you turn it back on.`
     : `${firstName} reported this item lost and owes you ${owedLabel}. The listing is paused; turn on “Open to borrow” in Edit listing if it comes back.`;
 }
 
@@ -534,44 +544,6 @@ function Detail({ label, value }: { label: string; value: string }) {
         {value}
       </ThemedText>
     </View>
-  );
-}
-
-function Code({ value }: { value: string | undefined }) {
-  const theme = useTheme();
-  return (
-    <View style={[styles.code, { backgroundColor: theme.background, borderColor: theme.border }]}>
-      <ThemedText style={styles.codeText} accessibilityLabel={`Code ${value?.split('').join(' ')}`}>
-        {value ?? '----'}
-      </ThemedText>
-    </View>
-  );
-}
-
-function CodeEntry({
-  value,
-  onChange,
-  onSubmit,
-  label,
-}: {
-  value: string;
-  onChange: (code: string) => void;
-  onSubmit: () => void;
-  label: string;
-}) {
-  return (
-    <>
-      <TextField
-        value={value}
-        onChangeText={(text) => onChange(text.replace(/\D/g, '').slice(0, 4))}
-        placeholder="4-digit code"
-        keyboardType="number-pad"
-        maxLength={4}
-        style={styles.codeInput}
-        accessibilityLabel="Handoff code"
-      />
-      <Button title={label} disabled={value.length !== 4} onPress={onSubmit} />
-    </>
   );
 }
 
@@ -641,24 +613,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
-  },
-  code: {
-    alignSelf: 'center',
-    borderWidth: 1,
-    borderRadius: 12,
-    paddingHorizontal: Spacing.five,
-    paddingVertical: Spacing.two,
-  },
-  codeText: {
-    fontFamily: Fonts.heading,
-    fontSize: 40,
-    lineHeight: 52,
-    letterSpacing: 8,
-  },
-  codeInput: {
-    fontSize: 24,
-    letterSpacing: 6,
-    textAlign: 'center',
   },
   section: {
     gap: Spacing.two,

@@ -1,13 +1,13 @@
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { BackHandler, Keyboard, Pressable, StyleSheet, View } from 'react-native';
+import { BackHandler, Keyboard, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
 import { FilterMenu } from '@/components/filter-menu';
 import { SearchBar, SearchBarButton } from '@/components/search-bar';
 import { TabHeader } from '@/components/tab-header';
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { Colors, Spacing } from '@/constants/theme';
 import { READABLE_WIDTH, useIsWide } from '@/hooks/use-wide';
 import { useBrowseListings } from '@/hooks/use-browse';
 import { useRentals } from '@/hooks/use-rentals';
@@ -63,6 +63,7 @@ export function SearchHeader({
   children,
 }: Props) {
   const wide = useIsWide();
+  const narrow = useWindowDimensions().width < 300;
   const theme = useTheme();
   const [dropdown, setDropdown] = useState<'photo' | 'filters' | null>(null);
   /** Filters being picked in the dropdown, before "Show results". */
@@ -107,7 +108,9 @@ export function SearchHeader({
               close();
               onSubmit(query);
             }}
-            placeholder={placeholder}
+            // A phone zoomed to 200% leaves room for a few letters: keep the hint short there.
+            placeholder={narrow ? 'Search outfits' : placeholder}
+            accessibilityLabel={placeholder}
             returnKeyType="search"
             autoCorrect={false}
             autoFocus={autoFocus}
@@ -303,7 +306,7 @@ const styles = StyleSheet.create({
     height: StyleSheet.hairlineWidth,
   },
   backdrop: {
-    backgroundColor: 'rgba(0, 0, 0, 0.4)',
+    backgroundColor: Colors.scrim,
   },
   pressed: {
     opacity: 0.7,

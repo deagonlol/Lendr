@@ -13,7 +13,7 @@
   <a href="#database-rules"><img src="https://img.shields.io/badge/BACKEND-Supabase-9BA215?style=for-the-badge&labelColor=111311" alt="Backend: Supabase"></a>
 </p>
 
-<p align="center"><sub>Built by a Texas Convergent team · iOS, Android and web · 241 tests</sub></p>
+<p align="center"><sub>Built by a Texas Convergent team · iOS, Android and web · 251 tests</sub></p>
 
 You need an outfit for Saturday's game, a date party or a career fair. Someone two dorms over owns it and wears it twice a year. **Lendr** lets you find it by typing what you want or snapping a photo, borrow it for a few days, and swap it in person. Every account is a verified UT student, every handoff is confirmed with a code, and strikes keep people honest.
 
@@ -57,18 +57,18 @@ Or [run the app](#run-it-locally) and sign in as `alex.damtest@utexas.edu` (pass
 
 | | |
 | --- | --- |
-| **Request** | Pick up to 14 days on the calendar, a pickup spot, and offer a daily price. |
+| **Request** | Pick up to 14 days on the calendar (slide across them, or tap a start and an end), a pickup spot, and offer a daily price, under or over the listed one. |
 | **Negotiate** | The lender accepts, declines or counters. Either person can change plans before pickup. |
 | **Hand off** | Pickup and return are each confirmed with a code from the other person, plus optional condition photos. |
 | **Late or lost** | Late fees start after a 2-hour grace period. A lost item costs its buy price or the missing-item fee, and late fees stop there. |
-| **Buy it** | Request to buy outright. Accepting marks it sold and closes other requests. |
+| **Buy it** | Request to buy outright, with a pickup spot, day and time. Accepting marks it sold, closes other requests, and gives the seller a code the buyer enters at the meetup. |
 | **Chat and reminders** | One chat per listing, with photos. Reminders the day before pickup, an hour before, and on the return day. |
 
 ### Trust it
 
 | | |
 | --- | --- |
-| **UT-only** | Sign-up only accepts `@utexas.edu` addresses. |
+| **UT-only** | Sign-up only accepts `@utexas.edu` addresses. Anyone can browse listings first; listing, borrowing, buying and chat need an account. |
 | **Reviews and badges** | Two-way reviews, plus badges like trusted lender, on-time returner and top rated. |
 | **Reports and blocks** | Report a user, listing or message with photo proof. Block anyone. |
 | **Strikes** | A warning, then a 7-day limit, then a ban. Strikes expire after 180 days and can be appealed. |
@@ -105,7 +105,7 @@ flowchart LR
 | Backend | [Supabase](https://supabase.com): Postgres, Auth, Storage, Realtime, Edge Functions |
 | Photo search | [TinyCLIP](https://huggingface.co/wkcn/TinyCLIP-ViT-39M-16-Text-19M-YFCC15M) as ONNX on [Render](https://render.com), pgvector with an HNSW index |
 | AI triage | Google Gemini, from the `ai-review` Edge Function |
-| Tests | Jest (`jest-expo`), 241 tests over `src/lib/data/` |
+| Tests | Jest (`jest-expo`), 251 tests over `src/lib/data/` |
 
 <details><summary><b>A borrow, start to finish</b></summary>
 
@@ -209,12 +209,21 @@ npm run android    # Android emulator
 
 On a phone, `npx expo start --lan` needs the same Wi-Fi as your computer. `npx expo start --tunnel` works from any network but sometimes drops.
 
+**The website** is live at [lendr-topaz.vercel.app](https://lendr-topaz.vercel.app). To deploy it, commit and push, then run:
+
+```bash
+npm run deploy:web              # production
+npm run deploy:web -- --preview # a preview link; the live site stays as is
+```
+
+It exports the site to `dist/` and deploys that folder (`scripts/deploy-web.mjs`). Don't run `vercel deploy` from the repo root: that uploads the source instead of the built site, and every page 404s.
+
 **Before you push:**
 
 ```bash
 npx tsc --noEmit   # typecheck
 npm run lint
-npm test           # 241 tests
+npm test           # 251 tests
 ```
 
 <a name="for-the-team"></a>
@@ -296,6 +305,7 @@ Everything runs on free tiers. Keys and passwords never go in this repo. They li
 |---|---|---|
 | Team Gmail, `lendr.team@gmail.com` | Shared team inbox. Supabase sends sign-up and password-reset emails from it, using a Gmail app password. Also the login for Expo, Google AI Studio and Stripe. | Ask Audrey for the login |
 | [Supabase](https://supabase.com/dashboard) | Database, sign-in, photo storage, the `ai-review` Edge Function, and secrets (Vault and Edge Function secrets) | Ask Audrey to add you to the project |
+| [Vercel](https://vercel.com), project `lendr` | Hosts the website at `lendr-topaz.vercel.app`. Deploy with `npm run deploy:web` (see [Run it locally](#run-it-locally)). | Ask Audrey for access |
 | [Render](https://dashboard.render.com) | Hosts photo search at `https://lendr-tinyclip.onrender.com`. Free tier, so it sleeps after 15 minutes. | Ask Audrey for access |
 | [Google AI Studio](https://aistudio.google.com/apikey) | The free Gemini API key used by AI triage | Team Gmail |
 | [Expo](https://expo.dev), account `lendr-team` | Future app builds (EAS). Builds aren't set up yet. | Team Gmail |
@@ -328,7 +338,7 @@ The service-role key bypasses every database rule. Keep it out of the app, out o
 ```
 src/
   app/              Screens. Every file is a route (Expo Router).
-    (tabs)/         Home, Inbox, Closet, Orders
+    (tabs)/         Home, Closet, Lend, Inbox, Orders
     admin/          The team's report queue
     _layout.tsx     Root stack and the signed-in / signed-out guard
   components/       Shared UI (cards, forms, calendar, buttons…)

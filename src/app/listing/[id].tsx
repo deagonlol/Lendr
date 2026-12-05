@@ -1,8 +1,9 @@
 import * as Linking from 'expo-linking';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/avatar';
 import { TopBadge } from '@/components/badge-row';
@@ -15,7 +16,7 @@ import { ReviewCard } from '@/components/review-card';
 import { SaveButton } from '@/components/save-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Fonts, Spacing } from '@/constants/theme';
+import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useBrowseListings } from '@/hooks/use-browse';
 import { useListing } from '@/hooks/use-listings';
 import { useRentals } from '@/hooks/use-rentals';
@@ -28,6 +29,7 @@ import { padToColumns, useGridColumns, useIsWide } from '@/hooks/use-wide';
 import { useUser, useUserStats } from '@/hooks/use-users';
 import { EMPTY_FILTERS, replacementValueFor, similarListings } from '@/lib/data/listings';
 import { bookedDays, toDateString } from '@/lib/data/rentals';
+import { isSaleDone } from '@/lib/data/sales';
 import { formatDay, formatPrice, formatPricePerDay } from '@/lib/format';
 
 const REVIEWS_SHOWN = 3;
@@ -51,6 +53,18 @@ export default function ListingDetailScreen() {
   const columns = useGridColumns();
   const onShelves = shelves.filter((shelf) => shelf.listingIds.includes(id)).length;
   const [error, setError] = useState<string | null>(null);
+  const insets = useSafeAreaInsets();
+  // "Saved · Add to a shelf" shows on the photo for a few seconds after saving.
+  const [savedNote, setSavedNote] = useState(false);
+  const noteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (noteTimer.current) clearTimeout(noteTimer.current);
+  }, []);
+  function showSavedNote() {
+    setSavedNote(true);
+    if (noteTimer.current) clearTimeout(noteTimer.current);
+    noteTimer.current = setTimeout(() => setSavedNote(false), 5000);
+  }
 
   // The viewer's own borrow of this item that's still in progress, if any.
   const myOpenBorrow = useMemo(
@@ -68,7 +82,13 @@ export default function ListingDetailScreen() {
     [rentals, id],
   );
   const myOpenBuy = useMemo(
-    () => sales.find((sale) => sale.listingId === id && sale.buyerId === currentUser.id && sale.status === 'requested'),
+    () =>
+      sales.find(
+        (sale) =>
+          sale.listingId === id &&
+          sale.buyerId === currentUser.id &&
+          (sale.status === 'requested' || (sale.status === 'accepted' && !isSaleDone(sale))),
+      ),
     [sales, id, currentUser.id],
   );
   const incomingBuys = useMemo(
@@ -128,6 +148,9 @@ export default function ListingDetailScreen() {
         </>
       );
     }
+    if (myOpenBuy && myOpenBuy.status === 'accepted') {
+      return <Button title="View your pickup" onPress={() => router.push(`/sale/${myOpenBuy.id}`)} />;
+    }
     if (listing.soldAt && !myOpenBorrow) {
       return (
         <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
@@ -149,7 +172,7 @@ export default function ListingDetailScreen() {
         {canBuy ? (
           myOpenBuy ? (
             <Button
-              title="View your buy request"
+              title="View request"
               style={styles.flex}
               onPress={() => router.push(`/sale/${myOpenBuy.id}`)}
             />
@@ -163,7 +186,7 @@ export default function ListingDetailScreen() {
         ) : null}
         {myOpenBorrow ? (
           <Button
-            title="View your borrow"
+            title="View borrow"
             variant={canBuy ? 'outline' : 'primary'}
             style={styles.flex}
             onPress={() => router.push(`/rental/${myOpenBorrow.id}`)}
@@ -180,86 +203,95 @@ export default function ListingDetailScreen() {
     );
   }
 
+  const forSale = listing.salePrice != null && !listing.soldAt;
+  const rentable = listing.rentable !== false;
+  const firstName = owner?.name.split(' ')[0];
+
   return (
     <ThemedView style={styles.container}>
       <Stack.Screen options={{ title: listing.title }} />
-      <ScrollView contentContainerStyle={styles.content} contentInsetAdjustmentBehavior="automatic">
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.six }]}
+        contentInsetAdjustmentBehavior="automatic">
         {/* A laptop: photos on the left, details and buttons on the right, like a desktop store page. */}
         <View style={wide && styles.wideTop}>
           <View style={[styles.photos, wide && styles.widePhotos]}>
             <PhotoCarousel uris={listing.imageUris} label={listing.title}>
-              {/* Add to shelf: the lime hanger in the photo's corner, like the Wireframes product page. */}
-              <Pressable
-                onPress={() => requireSignIn('Log in to make shelves.') && router.push(`/add-to-shelf/${listing.id}`)}
-                accessibilityRole="button"
-                accessibilityLabel={onShelves > 0 ? `On ${onShelves} of your shelves. Change shelves` : 'Add to shelf'}
-                hitSlop={8}
-                style={({ pressed }) => [
-                  styles.shelfButton,
-                  { backgroundColor: theme.accent },
-                  pressed && styles.pressed,
-                ]}>
-                <SymbolView
-                  name={{ ios: 'hanger', android: 'checkroom', web: 'checkroom' }}
-                  tintColor={theme.background}
-                  size={22}
-                />
-                {onShelves > 0 ? (
-                  <View style={[styles.shelfCount, { backgroundColor: theme.background, borderColor: theme.accent }]}>
-                    <ThemedText type="smallBold" style={[styles.shelfCountText, { color: theme.accent }]}>
-                      {onShelves}
-                    </ThemedText>
-                  </View>
-                ) : null}
-              </Pressable>
+              {/* One save button: tap to save, then add it to a shelf from the note that pops up; or hold it. */}
+              <SaveButton
+                listingId={listing.id}
+                listingTitle={listing.title}
+                large
+                onSaved={showSavedNote}
+                onLongPress={() => router.push(`/add-to-shelf/${listing.id}`)}
+              />
+              {savedNote || onShelves > 0 ? (
+                <Pressable
+                  onPress={() => requireSignIn('Log in to make shelves.') && router.push(`/add-to-shelf/${listing.id}`)}
+                  accessibilityRole="button"
+                  accessibilityLabel={onShelves > 0 ? `On ${onShelves} of your shelves. Change shelves` : 'Add to a shelf'}
+                  style={({ pressed }) => [styles.shelfNote, pressed && styles.pressed]}>
+                  <ThemedText type="smallBold" style={styles.shelfNoteText}>
+                    {onShelves > 0
+                      ? `On ${onShelves} ${onShelves === 1 ? 'shelf' : 'shelves'} · Change`
+                      : 'Saved · Add to a shelf'}
+                  </ThemedText>
+                </Pressable>
+              ) : null}
             </PhotoCarousel>
           </View>
+
           <View style={[styles.body, wide && styles.wideBody]}>
-            <View style={styles.titleRow}>
-              <ThemedText style={[styles.title, styles.flex]}>{listing.title}</ThemedText>
-              {/* Both prices up top, like the Wireframes product page: "$5/day | $20". */}
-              <ThemedText style={styles.price}>
-                {listing.rentable === false
-                  ? formatPrice(listing.salePrice ?? 0)
-                  : listing.salePrice != null && !listing.soldAt
-                    ? `${formatPricePerDay(listing.pricePerDay)} | ${formatPrice(listing.salePrice)}`
-                    : formatPricePerDay(listing.pricePerDay)}
-              </ThemedText>
-            </View>
-            <View style={styles.metaRow}>
-              <ThemedText type="small" themeColor="textSecondary" style={styles.flex}>
-                {listing.soldAt ? 'Sold' : ''}
-              </ThemedText>
-              <Pressable
-                onPress={shareListing}
-                accessibilityRole="button"
-                accessibilityLabel="Share listing"
-                hitSlop={8}
-                style={({ pressed }) => pressed && styles.pressed}>
-                <SymbolView
-                  name={{ ios: 'square.and.arrow.up', android: 'share', web: 'share' }}
-                  tintColor={theme.text}
-                  size={22}
-                />
-              </Pressable>
-              <SaveButton listingId={listing.id} variant="inline" />
-            </View>
-            {!listing.soldAt && listing.rentable !== false ? (
+            {/* What it is and what it costs. */}
+            <View style={styles.summary}>
+              <View style={styles.titleRow}>
+                <ThemedText style={[styles.title, styles.flex]}>{listing.title}</ThemedText>
+                <Pressable
+                  onPress={shareListing}
+                  accessibilityRole="button"
+                  accessibilityLabel="Share listing"
+                  hitSlop={8}
+                  style={({ pressed }) => [styles.share, pressed && styles.pressed]}>
+                  <SymbolView
+                    name={{ ios: 'square.and.arrow.up', android: 'share', web: 'share' }}
+                    tintColor={theme.text}
+                    size={22}
+                  />
+                </Pressable>
+              </View>
+              <View style={styles.priceRow}>
+                {listing.soldAt ? (
+                  <ThemedText style={styles.price} themeColor="textSecondary">
+                    Sold
+                  </ThemedText>
+                ) : (
+                  <>
+                    <ThemedText style={[styles.price, { color: theme.accent }]}>
+                      {rentable ? formatPricePerDay(listing.pricePerDay) : formatPrice(listing.salePrice ?? 0)}
+                    </ThemedText>
+                    {rentable && forSale ? (
+                      <ThemedText themeColor="textSecondary">or buy for {formatPrice(listing.salePrice!)}</ThemedText>
+                    ) : null}
+                  </>
+                )}
+              </View>
               <ThemedText type="small" themeColor="textSecondary">
-                Missing-item fee: {formatPrice(replacementValueFor(listing))}
+                {[`Size ${listing.size}`, listing.category, listing.brand].filter(Boolean).join(' · ')}
               </ThemedText>
-            ) : null}
+            </View>
 
             <View style={styles.actions}>{renderActions()}</View>
-            {/* One line instead of a second calendar: dates get picked on the Rent screen. */}
-            {!listing.soldAt && listing.rentable !== false && !listing.paused ? (
-              <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
-                {availabilityLine(bookedDates, new Set(listing.blockedDates ?? []))}
-              </ThemedText>
-            ) : null}
-            {/* Pre-filled instead of a "Message" button: one tap sends it. */}
-            {!isOwnListing && !listing.soldAt ? (
-              <QuickMessage listingId={listing.id} name={owner?.name.split(' ')[0]} />
+
+            {/* The fine print for renting, next to the buttons it applies to. */}
+            {!listing.soldAt && rentable && !listing.paused && !isOwnListing ? (
+              <View style={[styles.facts, { borderColor: theme.border }]}>
+                <Fact icon={{ ios: 'calendar', android: 'calendar_today', web: 'calendar_today' }}>
+                  {availabilityLine(bookedDates, new Set(listing.blockedDates ?? []))}
+                </Fact>
+                <Fact icon={{ ios: 'shield', android: 'shield', web: 'shield' }}>
+                  Missing-item fee {formatPrice(replacementValueFor(listing))}, only if it isn’t returned
+                </Fact>
+              </View>
             ) : null}
             {error ? (
               <ThemedText type="small" themeColor="danger">
@@ -267,15 +299,45 @@ export default function ListingDetailScreen() {
               </ThemedText>
             ) : null}
 
-            <View style={[styles.details, { borderColor: theme.border }]}>
-              <DetailItem label="Size" value={listing.size} />
-              <DetailItem label="Type" value={listing.category} />
-              {listing.brand ? <DetailItem label="Brand" value={listing.brand} /> : null}
+            {/* Who's lending it, then a message to them. */}
+            <View style={[styles.block, { borderColor: theme.border }]}>
+              <Pressable
+                onPress={() => router.push(`/user/${listing.ownerId}`)}
+                accessibilityRole="link"
+                accessibilityHint="Opens the lender's profile"
+                style={({ pressed }) => [styles.seller, pressed && styles.pressed]}>
+                <Avatar name={owner?.name ?? '?'} uri={owner?.avatarUrl} />
+                <View style={styles.flex}>
+                  <View style={styles.nameRow}>
+                    <ThemedText type="smallBold">{isOwnListing ? 'You' : (owner?.name ?? 'Unknown')}</ThemedText>
+                    <TopBadge userId={listing.ownerId} />
+                  </View>
+                  <ThemedText type="small" themeColor="textSecondary">
+                    {ownerStats.rating !== null ? `★ ${ownerStats.rating.toFixed(1)} · ` : ''}
+                    {ownerStats.lendCount} lent
+                  </ThemedText>
+                </View>
+                <ThemedText themeColor="textSecondary">›</ThemedText>
+              </Pressable>
+              {/* Pre-filled instead of a "Message" button: one tap sends it. */}
+              {!isOwnListing && !listing.soldAt ? <QuickMessage listingId={listing.id} name={firstName} /> : null}
             </View>
 
+            {listing.description ? (
+              <Section title="Description">
+                <ThemedText>{listing.description}</ThemedText>
+              </Section>
+            ) : null}
+
+            {listing.measurements || listing.fitNote ? (
+              <Section title="Fit">
+                {listing.measurements ? <ThemedText>{listing.measurements}</ThemedText> : null}
+                {listing.fitNote ? <ThemedText themeColor="textSecondary">{listing.fitNote}</ThemedText> : null}
+              </Section>
+            ) : null}
+
             {listing.events.length > 0 ? (
-              <View style={styles.section}>
-                <ThemedText type="smallBold">Good for</ThemedText>
+              <Section title="Good for">
                 <View style={styles.tags}>
                   {listing.events.map((event) => (
                     <Pressable
@@ -288,64 +350,30 @@ export default function ListingDetailScreen() {
                     </Pressable>
                   ))}
                 </View>
-              </View>
-            ) : null}
-
-            {listing.description ? (
-              <View style={styles.section}>
-                <ThemedText type="smallBold">Description</ThemedText>
-                <ThemedText>{listing.description}</ThemedText>
-              </View>
-            ) : null}
-
-            {listing.measurements || listing.fitNote ? (
-              <View style={styles.section}>
-                <ThemedText type="smallBold">Fit</ThemedText>
-                {listing.measurements ? <ThemedText>{listing.measurements}</ThemedText> : null}
-                {listing.fitNote ? <ThemedText themeColor="textSecondary">{listing.fitNote}</ThemedText> : null}
-              </View>
+              </Section>
             ) : null}
 
             {listing.pickupSpots?.length ? (
-              <View style={styles.section}>
-                <ThemedText type="smallBold">Pickup spots</ThemedText>
+              <Section title="Pickup spots">
                 <PickupSpotList spots={listing.pickupSpots} />
-              </View>
+              </Section>
             ) : null}
 
-            <Pressable
-              onPress={() => router.push(`/user/${listing.ownerId}`)}
-              accessibilityRole="link"
-              accessibilityHint="Opens the lender's profile"
-              style={({ pressed }) => [styles.seller, { borderColor: theme.border }, pressed && styles.pressed]}>
-              <Avatar name={owner?.name ?? '?'} uri={owner?.avatarUrl} />
-              <View style={styles.flex}>
-                <View style={styles.nameRow}>
-                  <ThemedText type="smallBold">{isOwnListing ? 'You' : (owner?.name ?? 'Unknown')}</ThemedText>
-                  <TopBadge userId={listing.ownerId} />
-                </View>
-                <ThemedText type="small" themeColor="textSecondary">
-                  {ownerStats.rating !== null ? `★ ${ownerStats.rating.toFixed(1)} · ` : ''}
-                  {ownerStats.lendCount} lent
-                </ThemedText>
-              </View>
-              <ThemedText themeColor="textSecondary">›</ThemedText>
-            </Pressable>
-
             {reviews.length > 0 ? (
-              <View style={styles.reviews}>
-                <ThemedText type="smallBold">From people who borrowed this</ThemedText>
-                {reviews.slice(0, REVIEWS_SHOWN).map((review) => (
-                  <ReviewCard key={review.id} review={review} />
-                ))}
+              <Section title="From people who borrowed this">
+                <View style={styles.reviews}>
+                  {reviews.slice(0, REVIEWS_SHOWN).map((review) => (
+                    <ReviewCard key={review.id} review={review} />
+                  ))}
+                </View>
                 {reviews.length > REVIEWS_SHOWN ? (
                   <Pressable onPress={() => router.push(`/user/${listing.ownerId}`)} accessibilityRole="link">
                     <ThemedText type="small" themeColor="accent">
-                      See all reviews on {owner?.name.split(' ')[0] ?? 'their'}’s profile
+                      See all reviews on {firstName ?? 'their'}’s profile
                     </ThemedText>
                   </Pressable>
                 ) : null}
-              </View>
+              </Section>
             ) : null}
 
             {!isOwnListing ? (
@@ -368,8 +396,8 @@ export default function ListingDetailScreen() {
         </View>
 
         {similar.length > 0 ? (
-          <View style={[styles.similar, { backgroundColor: theme.backgroundElement }]}>
-            <ThemedText type="smallBold">Similar items</ThemedText>
+          <View style={[styles.similar, wide && styles.wideSimilar, { borderColor: theme.border }]}>
+            <ThemedText style={styles.sectionTitle}>Similar items</ThemedText>
             <View style={styles.grid}>
               {chunk(padToColumns(similar.slice(0, wide ? columns * 2 : SIMILAR_SHOWN), columns), columns).map(
                 (row, r) => (
@@ -387,6 +415,29 @@ export default function ListingDetailScreen() {
         ) : null}
       </ScrollView>
     </ThemedView>
+  );
+}
+
+/** A titled part of the page, with even spacing between parts. */
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <View style={styles.section}>
+      <ThemedText style={styles.sectionTitle}>{title}</ThemedText>
+      {children}
+    </View>
+  );
+}
+
+/** One line of fine print with an icon. */
+function Fact({ icon, children }: { icon: ComponentProps<typeof SymbolView>['name']; children: ReactNode }) {
+  const theme = useTheme();
+  return (
+    <View style={styles.fact}>
+      <SymbolView name={icon} tintColor={theme.textSecondary} size={16} />
+      <ThemedText type="small" themeColor="textSecondary" style={styles.flex}>
+        {children}
+      </ThemedText>
+    </View>
   );
 }
 
@@ -410,30 +461,7 @@ function availabilityLine(booked: Set<string>, blocked: Set<string>) {
   return 'Booked for the next few months';
 }
 
-function DetailItem({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={styles.detailItem}>
-      <ThemedText type="small" themeColor="textSecondary">
-        {label}
-      </ThemedText>
-      <ThemedText type="smallBold" numberOfLines={1}>
-        {value}
-      </ThemedText>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  details: {
-    flexDirection: 'row',
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    paddingVertical: Spacing.three,
-  },
-  detailItem: {
-    flex: 1,
-    gap: Spacing.half,
-  },
   container: {
     flex: 1,
   },
@@ -446,78 +474,58 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    paddingBottom: Spacing.five,
-  },
-  body: {
-    padding: Spacing.three,
-    gap: Spacing.three,
-  },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: Spacing.two,
-  },
-  title: {
-    fontFamily: Fonts.heading,
-    fontSize: 24,
-    lineHeight: 30,
-  },
-  price: {
-    fontFamily: Fonts.bodySemiBold,
-  },
-  metaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-    marginTop: -Spacing.two,
-  },
-  section: {
-    gap: Spacing.two,
-  },
-  tags: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: Spacing.two,
+    flexGrow: 1,
   },
   photos: {
     paddingHorizontal: Spacing.three,
     paddingTop: Spacing.two,
   },
-  shelfButton: {
+  // A dark pill along the photo's bottom edge, like the heart's.
+  shelfNote: {
     position: 'absolute',
-    right: Spacing.three,
+    left: Spacing.three,
     bottom: Spacing.three,
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  shelfCount: {
-    position: 'absolute',
-    top: -4,
-    right: -4,
-    minWidth: 20,
-    height: 20,
-    borderRadius: 10,
-    borderWidth: 1.5,
-    paddingHorizontal: 4,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  shelfCountText: {
-    fontSize: 11,
-    lineHeight: 14,
-  },
-  tag: {
-    borderWidth: 1,
     borderRadius: 999,
     paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.one,
+    paddingVertical: Spacing.two,
+    backgroundColor: Colors.photoOverlay,
+  },
+  shelfNoteText: {
+    color: Colors.onPhoto,
+  },
+  body: {
+    padding: Spacing.three,
+    gap: Spacing.four,
+  },
+  summary: {
+    gap: Spacing.one,
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: Spacing.three,
+  },
+  title: {
+    fontFamily: Fonts.heading,
+    fontSize: 28,
+    lineHeight: 34,
+  },
+  share: {
+    paddingTop: Spacing.one,
+  },
+  priceRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    flexWrap: 'wrap',
+    columnGap: Spacing.two,
+  },
+  price: {
+    fontFamily: Fonts.bodySemiBold,
+    fontSize: 22,
+    lineHeight: 30,
   },
   actions: {
     gap: Spacing.two,
-    marginTop: Spacing.two,
   },
   actionRow: {
     flexDirection: 'row',
@@ -527,32 +535,68 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     paddingVertical: Spacing.two,
   },
+  facts: {
+    gap: Spacing.two,
+    marginTop: -Spacing.two,
+  },
+  fact: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+  },
+  // Lender and message, set off by lines above and below.
+  block: {
+    gap: Spacing.three,
+    paddingVertical: Spacing.three,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  seller: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+  },
   nameRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
     gap: Spacing.two,
   },
-  reportLink: {
-    alignSelf: 'flex-start',
+  section: {
+    gap: Spacing.two,
   },
-  seller: {
+  sectionTitle: {
+    fontFamily: Fonts.heading,
+    fontSize: 20,
+    lineHeight: 26,
+  },
+  tags: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingTop: Spacing.three,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    flexWrap: 'wrap',
+    gap: Spacing.two,
   },
-  pressed: {
-    opacity: 0.6,
+  tag: {
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.one,
   },
   reviews: {
     gap: Spacing.three,
   },
+  reportLink: {
+    alignSelf: 'flex-start',
+  },
+  pressed: {
+    opacity: 0.6,
+  },
+  // On the page's own black, with a line above, so the cards stand out.
   similar: {
-    marginTop: Spacing.three,
-    padding: Spacing.three,
+    marginTop: Spacing.two,
+    marginHorizontal: Spacing.three,
+    paddingTop: Spacing.four,
     gap: Spacing.three,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
   grid: {
     gap: Spacing.three,
@@ -567,7 +611,7 @@ const styles = StyleSheet.create({
   wideTop: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: Spacing.four,
+    gap: Spacing.five,
     paddingHorizontal: Spacing.four,
     paddingTop: Spacing.two,
   },
@@ -581,5 +625,9 @@ const styles = StyleSheet.create({
     flex: 9,
     maxWidth: 520,
     padding: 0,
+  },
+  wideSimilar: {
+    marginHorizontal: Spacing.four,
+    marginTop: Spacing.five,
   },
 });

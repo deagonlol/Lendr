@@ -1,9 +1,8 @@
 import {
   NotoSansTamil_400Regular,
-  NotoSansTamil_500Medium,
   NotoSansTamil_600SemiBold,
 } from '@expo-google-fonts/noto-sans-tamil';
-import { Outfit_700Bold, useFonts } from '@expo-google-fonts/outfit';
+import { Poppins_700Bold, useFonts } from '@expo-google-fonts/poppins';
 import { DarkTheme, Stack, ThemeProvider, type Theme } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
@@ -18,6 +17,14 @@ import { useSession } from '@/hooks/use-session';
 import { WideScreen } from '@/components/wide-screen';
 import { MEDIUM_FRAME_WIDTH, useLayoutSize } from '@/hooks/use-wide';
 import { getAuthReadySnapshot, restoreSession, subscribeToAuthReady } from '@/lib/data/auth';
+
+/**
+ * Home sits under any screen opened straight from a link (a shared listing, a reload), so the
+ * header has a back arrow instead of being a dead end.
+ */
+export const unstable_settings = {
+  anchor: '(tabs)',
+};
 
 SplashScreen.preventAutoHideAsync();
 restoreSession();
@@ -47,9 +54,8 @@ export default function RootLayout() {
   const signedIn = session !== null;
   const authReady = useSyncExternalStore(subscribeToAuthReady, getAuthReadySnapshot, getAuthReadySnapshot);
   const [fontsLoaded, fontError] = useFonts({
-    Outfit_700Bold,
+    Poppins_700Bold,
     NotoSansTamil_400Regular,
-    NotoSansTamil_500Medium,
     NotoSansTamil_600SemiBold,
   });
 

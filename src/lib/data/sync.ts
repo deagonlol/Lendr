@@ -6,11 +6,11 @@
 import type { RealtimeChannel } from '@supabase/supabase-js';
 
 import { supabase } from '../supabase';
-import { reloadListing, setListings } from './listings';
+import { reloadListing, setListings, setOrderListings } from './listings';
 import { putConversation, putMessage, setConversations, setMessages } from './messages';
 import { overturnedKey, setBlocks, setOverturned, setReports } from './moderation';
 import { putRentalRow, setRentals } from './rentals';
-import { putSale, setSales } from './sales';
+import { putSaleRow, setSales } from './sales';
 import { setReviews } from './reviews';
 import {
   toAppeal,
@@ -36,6 +36,7 @@ import {
   type MessageRow,
   type ProfileRow,
   type RentalCodeRow,
+  type SaleCodeRow,
   type RentalPhotoRow,
   type RentalProposalRow,
   type RentalRow,
@@ -66,6 +67,7 @@ export async function loadAppData(userId: string, email: string) {
     rentals,
     sales,
     codes,
+    saleCodes,
     conversations,
     messages,
     reviews,
@@ -81,12 +83,14 @@ export async function loadAppData(userId: string, email: string) {
     reads,
     appeals,
     overturned,
+    orderListings,
   ] = await Promise.all([
     supabase.from('profiles').select().returns<ProfileRow[]>(),
     supabase.from('listings').select().returns<ListingRow[]>(),
     supabase.rpc('public_rentals'),
     supabase.rpc('public_sales'),
     supabase.from('rental_codes').select('rental_id, kind, code').returns<RentalCodeRow[]>(),
+    supabase.from('sale_codes').select('sale_id, code').returns<SaleCodeRow[]>(),
     supabase.from('conversations').select().returns<ConversationRow[]>(),
     supabase.from('messages').select().returns<MessageRow[]>(),
     supabase.from('reviews').select().returns<ReviewRow[]>(),
@@ -106,15 +110,21 @@ export async function loadAppData(userId: string, email: string) {
       .returns<{ conversation_id: string; last_read_at: string }[]>(),
     supabase.from('appeals').select().returns<AppealRow[]>(),
     supabase.rpc('overturned_strikes'),
+    supabase.rpc('order_listings'),
   ]);
 
   setUsers(unwrap(profiles).map((row) => toUser(row, row.id === userId ? email : '')));
   setListings(unwrap(listings).map(toListing));
+  // Missing until the order listings migration has run; orders then just say "item".
+  const orderListingRows: ListingRow[] = orderListings.error ? [] : (orderListings.data ?? []);
+  setOrderListings(orderListingRows.map(toListing));
   const codeRows = unwrap(codes);
   const rentalRows: RentalRow[] = unwrap(rentals);
   setRentals(rentalRows.map((row) => toRental(row, codeRows)));
   const saleRows: SaleRow[] = unwrap(sales);
-  setSales(saleRows.map(toSale));
+  // Missing until the sale pickup migration has run; sales still load without codes.
+  const saleCodeRows: SaleCodeRow[] = saleCodes.error ? [] : (saleCodes.data ?? []);
+  setSales(saleRows.map((row) => toSale(row, saleCodeRows)));
   setConversations(unwrap(conversations).map(toConversation));
   setMessages(unwrap(messages).map(toMessage));
   setReviews(unwrap(reviews).map(toReview));
@@ -179,9 +189,9 @@ export function startLiveUpdates() {
     })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'sales' }, (payload) => {
       if (payload.eventType === 'DELETE') return;
-      const sale = toSale(payload.new as SaleRow);
-      putSale(sale);
-      if (sale.status === 'accepted') void reloadListing(sale.listingId);
+      void putSaleRow(payload.new as SaleRow).then((sale) => {
+        if (sale.status === 'accepted') void reloadListing(sale.listingId);
+      });
     })
     .subscribe();
 }
@@ -196,6 +206,7 @@ export function clearAppData() {
   stopLiveUpdates();
   setUsers([]);
   setListings([]);
+  setOrderListings([]);
   setRentals([]);
   setSales([]);
   setConversations([]);
