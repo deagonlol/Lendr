@@ -19,7 +19,7 @@ export const ListingCard = memo(function ListingCard({ listing }: { listing: Lis
   const theme = useTheme();
 
   return (
-    // The heart sits beside the link, not inside it: a button can't live inside a link on the web.
+    // The save button sits beside the link, not inside it: a button can't live inside a link on the web.
     <View style={styles.card}>
       {/*
         A real link, so the web gets an href: open in a new tab, copy link, long-press. Link's Slot

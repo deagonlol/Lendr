@@ -10,7 +10,7 @@ import { toggleSave } from '@/lib/data/saves';
 
 type SaveButtonProps = {
   listingId: string;
-  /** Names the heart for screen readers ("Save Navy blazer"), since a page shows many of them. */
+  /** Names the hanger for screen readers ("Save Navy blazer"), since a page shows many of them. */
   listingTitle?: string;
   /** "overlay" sits on a photo; "inline" sits in text content. */
   variant?: 'overlay' | 'inline';
@@ -22,7 +22,11 @@ type SaveButtonProps = {
   onLongPress?: () => void;
 };
 
-/** Heart that saves a listing, with the number of people who saved it. */
+/**
+ * Hanger that saves a listing to your Closet ("All saved"), with the number of people who saved it.
+ * The same hanger as the Closet tab, so it's clear where saved pieces go. A hanger has no filled
+ * version, so a saved piece shows a lime pill with a dark hanger instead.
+ */
 export function SaveButton({ listingId, listingTitle, variant = 'overlay', large = false, onSaved, onLongPress }: SaveButtonProps) {
   const theme = useTheme();
   const { isSaved, count } = useSaveState(listingId);
@@ -44,19 +48,24 @@ export function SaveButton({ listingId, listingTitle, variant = 'overlay', large
         styles.button,
         variant === 'overlay' && styles.overlay,
         variant === 'overlay' && large && styles.large,
-        variant === 'inline' && [styles.inline, { borderColor: theme.border }],
+        variant === 'overlay' && isSaved && { backgroundColor: theme.accent },
+        variant === 'inline' && [styles.inline, { borderColor: isSaved ? theme.accent : theme.border }],
         pressed && styles.pressed,
       ]}>
       <SymbolView
-        name={
-          isSaved
-            ? { ios: 'heart.fill', android: 'favorite', web: 'favorite' }
-            : { ios: 'heart', android: 'favorite_border', web: 'favorite_border' }
+        name={{ ios: 'hanger', android: 'checkroom', web: 'checkroom' }}
+        tintColor={
+          variant === 'overlay'
+            ? isSaved
+              ? theme.onAccent
+              : theme.onPhoto
+            : isSaved
+              ? theme.accent
+              : theme.text
         }
-        tintColor={isSaved ? theme.accent : variant === 'overlay' ? theme.onPhoto : theme.text}
         size={large ? 22 : variant === 'overlay' ? 18 : 16}
       />
-      {/* Photos get a fixed-size heart so tapping it never changes its size; the count shows on the listing page. */}
+      {/* Photos get a fixed-size hanger so tapping it never changes its size; the count shows on the listing page. */}
       {variant === 'inline' && count > 0 ? (
         <ThemedText type="smallBold" style={{ color: theme.text }}>
           {count}
@@ -80,7 +89,7 @@ const styles = StyleSheet.create({
     height: 32,
     borderRadius: 16,
     justifyContent: 'center',
-    // A dark pill so the white outline heart reads on any photo.
+    // A dark pill so the white hanger reads on any photo (lime once saved).
     backgroundColor: Colors.photoOverlay,
   },
   large: {

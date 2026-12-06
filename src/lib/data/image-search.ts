@@ -32,11 +32,15 @@ export type PhotoMatch = { listingId: string; similarity: number };
 
 export class ImageSearchError extends Error {}
 
-/** Shrinks a picked photo to a small JPEG and returns it as base64. */
-export async function preparePhoto(uri: string): Promise<string> {
+/** Crops a picked photo (when a crop is given), shrinks it to a small JPEG, and returns it as base64. */
+export async function preparePhoto(
+  uri: string,
+  crop?: { originX: number; originY: number; width: number; height: number }
+): Promise<string> {
+  const start = ImageManipulator.manipulate(uri);
   // Width only: the height follows the photo's shape. (Passing height: null breaks on web, where
   // it's read as 0.)
-  const context = ImageManipulator.manipulate(uri).resize({ width: UPLOAD_WIDTH });
+  const context = (crop ? start.crop(crop) : start).resize({ width: UPLOAD_WIDTH });
   const image = await context.renderAsync();
   const result = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.7, base64: true });
   if (!result.base64) throw new ImageSearchError('Could not read that photo.');

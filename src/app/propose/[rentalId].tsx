@@ -172,9 +172,9 @@ export default function ProposeScreen() {
             <ThemedText type="small" themeColor="textSecondary">
               {range
                 ? range.startDate === range.endDate
-                  ? `${formatDay(range.startDate)}. Tap a later day to extend, up to ${MAX_RENTAL_DAYS} days.`
+                  ? `Pick up ${formatDay(range.startDate)}. Now tap the day you’ll return it (up to ${MAX_RENTAL_DAYS} days).`
                   : `Pick up ${formatDay(range.startDate)} · Return by ${formatDay(range.endDate)}${rentalDays(range.startDate, range.endDate) === MAX_RENTAL_DAYS ? ` (${MAX_RENTAL_DAYS} days is the longest)` : ''}`
-                : 'Tap the pickup day.'}
+                : 'Tap the day you’ll pick it up, then the day you’ll return it.'}
             </ThemedText>
             <AvailabilityCalendar
               bookedDates={bookedDates}

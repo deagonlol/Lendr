@@ -40,7 +40,7 @@ Or [run the app](#run-it-locally) and sign in as `alex.damtest@utexas.edu` (pass
 | --- | --- |
 | **Plain-English search** | *"black formal dress under $15"* becomes filters for type, color, event, size and price. |
 | **Search by photo** | Take or pick a picture and see the listings that look most like it. |
-| **For you** | The home feed learns from what you heart, shelve, borrow and list. |
+| **For you** | The home feed learns from what you save, shelve, borrow and list. |
 | **Home** | Event tiles, a *Coming up* card for pickups and returns, and Trending and New arrivals rows. |
 
 ### List it
@@ -144,7 +144,7 @@ Code: `tinyclip-space/`, `src/lib/data/image-search.ts`
 <details><summary><b>Plain-English search, For you and prices</b></summary>
 
 - **Parsing.** `parseSearchQuery` matches longer phrases first ("semi formal" before "formal"), pulls out types, events, sizes and a price, and keeps leftover words like a color.
-- **For you.** A heart or a borrow counts 3, a shelf 2, a listing you own 1. Items you've already hearted drop behind ones you haven't seen.
+- **For you.** A save or a borrow counts 3, a shelf 2, a listing you own 1. Items you've already saved drop behind ones you haven't seen.
 - **Prices.** The median of at least three listings with the same type and a shared event, using the same size when there are enough.
 
 Code: `src/lib/data/search.ts`

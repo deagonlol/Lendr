@@ -480,7 +480,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
     paddingTop: Spacing.two,
   },
-  // A dark pill along the photo's bottom edge, like the heart's.
+  // A dark pill along the photo's bottom edge, like the save button's.
   shelfNote: {
     position: 'absolute',
     left: Spacing.three,

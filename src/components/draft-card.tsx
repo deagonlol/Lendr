@@ -11,7 +11,7 @@ import { deleteListingDraft, useListingDrafts, type SavedDraft } from '@/lib/dra
 
 /**
  * Half-filled listings saved on this device. One shows as its own card; several fold into a single
- * "Drafts" card that opens them all, so they don't push your rack down the page.
+ * "Drafts" card that opens them all, so they don't push your listings down the page.
  */
 export function DraftList() {
   const user = useCurrentUser();

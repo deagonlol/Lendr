@@ -383,7 +383,7 @@ export function ListingForm({
               </View>
             ) : null}
 
-            <Field label={`Photos (${imageUris.length}/${MAX_LISTING_PHOTOS})`}>
+            <Field label="Photos">
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photos}>
                 {imageUris.map((uri, index) => (
                   <View key={`${uri}-${index}`} style={styles.photo}>
@@ -451,7 +451,7 @@ export function ListingForm({
                 ) : null}
               </ScrollView>
               <ThemedText type="small" themeColor="textSecondary">
-                Show the front, back, and any details. Tap a photo to make it the cover.
+                One is enough to post, and you can add up to {MAX_LISTING_PHOTOS}. The first is the cover; tap another to swap.
               </ThemedText>
             </Field>
 
