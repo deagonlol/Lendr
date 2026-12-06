@@ -22,7 +22,7 @@ import { useCurrentUser } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
 import { getLoadFailedSnapshot, isGuest, retryLoad, subscribeToLoadFailed } from '@/lib/data/auth';
 import { EMPTY_FILTERS, matchesFilters } from '@/lib/data/listings';
-import { CATEGORIES, type EventTag, type Listing, type ListingFilters, type ListingSort } from '@/lib/data/types';
+import { BROWSE_CATEGORIES, type EventTag, type Listing, type ListingFilters, type ListingSort } from '@/lib/data/types';
 import { hasSeenTour } from '@/lib/tour';
 import { useTabBarPadding } from '@/hooks/use-tab-bar-space';
 
@@ -115,7 +115,7 @@ const ROWS: RowSpec[] = [
     filters: { ...EMPTY_FILTERS, maxPrice: 5 },
   },
   { key: 'buy', title: 'For sale', params: { sort: 'Newest' }, filters: { ...EMPTY_FILTERS, deal: 'Buy' } },
-  ...CATEGORIES.map((category) => ({
+  ...BROWSE_CATEGORIES.map((category) => ({
     key: `type-${category}`,
     title: category,
     params: { category },
@@ -149,7 +149,7 @@ export default function HomeScreen() {
   const rows = useMemo(() => {
     const combos: RowSpec[] = [];
     for (const event of TILE_ORDER) {
-      for (const category of CATEGORIES) {
+      for (const category of BROWSE_CATEGORIES) {
         const count = everything.filter(
           (listing) => listing.category === category && listing.events.includes(event),
         ).length;
