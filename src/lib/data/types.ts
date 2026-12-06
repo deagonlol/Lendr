@@ -8,8 +8,12 @@ export const CATEGORIES = [
   'Shoes',
   'Accessories',
   'Costumes',
+  // For pieces that fit none of the above. Home has no "Other" row; search and filters still find them.
+  'Other',
 ] as const;
 export type Category = (typeof CATEGORIES)[number];
+/** The types that get their own rows on Home ("Other" isn't a useful row). */
+export const BROWSE_CATEGORIES = CATEGORIES.filter((category) => category !== 'Other');
 
 /** Common college events a piece can be worn to. A listing can fit several. */
 export const EVENTS = [

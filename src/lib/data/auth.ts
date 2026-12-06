@@ -53,9 +53,25 @@ const loadFailedStore = createStore(false);
 export const subscribeToLoadFailed = loadFailedStore.subscribe;
 export const getLoadFailedSnapshot = loadFailedStore.get;
 
+/**
+ * True when there's a saved sign-in but the account didn't load (offline, or the server didn't
+ * answer). Tabs say so and offer Try again, instead of asking a signed-in person to log in.
+ */
+const accountFailedStore = createStore(false);
+export const subscribeToAccountFailed = accountFailedStore.subscribe;
+export const getAccountFailedSnapshot = accountFailedStore.get;
+
+/**
+ * Tries to load the account this many times, a moment apart, before giving up. Supabase already
+ * retries plain reads by itself, but not the rpc() calls, so one more try is enough.
+ */
+const LOAD_ATTEMPTS = 2;
+const RETRY_DELAY_MS = 1000;
+
 /** Tries the same start-up load again, after a failure. */
 export function retryLoad() {
   loadFailedStore.set(false);
+  accountFailedStore.set(false);
   return restoreSession();
 }
 
@@ -86,8 +102,9 @@ export async function restoreSession() {
     const { data } = await supabase.auth.getSession();
     hadSession = data.session !== null;
     if (data.session) {
-      await enterApp(data.session.user);
+      await enterAppWithRetries(data.session.user);
       loadFailedStore.set(false);
+      accountFailedStore.set(false);
     } else await browseAsGuest();
   } catch (error) {
     // Banned, offline, or the saved session expired: start signed out.
@@ -95,11 +112,29 @@ export async function restoreSession() {
     // Offline or a server error (not an AuthError like a ban): the saved session is still there, so
     // say the account didn't load instead of quietly showing them signed out. Try again signs them in.
     const accountDidNotLoad = hadSession && !(error instanceof AuthError);
+    if (accountDidNotLoad) accountFailedStore.set(true);
     void browseAsGuest().then(() => {
       if (accountDidNotLoad) loadFailedStore.set(true);
     });
   } finally {
     authReadyStore.set(true);
+  }
+}
+
+/**
+ * enterApp, tried again a moment later when the network fails. Opening the app from the home screen,
+ * the first requests can fail before the connection is up, and that shouldn't look like signing out.
+ * A ban or a missing profile (AuthError) isn't retried.
+ */
+async function enterAppWithRetries(authUser: AuthUser) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await enterApp(authUser);
+    } catch (error) {
+      if (error instanceof AuthError || attempt >= LOAD_ATTEMPTS) throw error;
+      clearAppData();
+      await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS * attempt));
+    }
   }
 }
 

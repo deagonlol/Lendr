@@ -21,13 +21,13 @@ import { formatMessageTime } from '@/lib/format';
 import { useTabBarPadding } from '@/hooks/use-tab-bar-space';
 
 /** Same split as Orders: chats about things you rent or buy, and chats about your own listings. */
-const FILTERS = ['All', 'Rent/Buy', 'Lend/Sell'] as const;
+const FILTERS = ['All', 'Renting', 'Lending'] as const;
 type Filter = (typeof FILTERS)[number];
 
 const EMPTY: Record<Filter, string> = {
   All: 'No messages yet. Message an owner from any listing.',
-  'Rent/Buy': 'No chats about things you’re renting or buying yet. Message an owner from any listing.',
-  'Lend/Sell': 'No one has messaged you about your listings yet.',
+  'Renting': 'No chats about things you’re renting or buying yet. Message an owner from any listing.',
+  'Lending': 'No one has messaged you about your listings yet.',
 };
 
 /** Your conversations, newest first, searchable by person, item, or message. */
@@ -52,8 +52,8 @@ function InboxScreenContent() {
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
     return summaries.filter((summary) => {
-      if (filter === 'Rent/Buy' && summary.role !== 'borrower') return false;
-      if (filter === 'Lend/Sell' && summary.role !== 'lender') return false;
+      if (filter === 'Renting' && summary.role !== 'borrower') return false;
+      if (filter === 'Lending' && summary.role !== 'lender') return false;
       if (!q) return true;
       return [summary.otherUserName, summary.listing?.title, summary.lastMessage?.text].some((text) =>
         text?.toLowerCase().includes(q),
@@ -165,7 +165,11 @@ function ConversationRow({ summary, selected = false, onOpen }: ConversationRowP
             {summary.role === 'lender' ? `Your listing · ${listing.title}` : `Renting · ${listing.title}`}
           </ThemedText>
         ) : null}
-        <ThemedText type={unread > 0 ? 'smallBold' : 'small'} numberOfLines={1}>
+        {/* Grey like the line above, so the name stands out; unread messages stay white and bold. */}
+        <ThemedText
+          type={unread > 0 ? 'smallBold' : 'small'}
+          themeColor={unread > 0 ? 'text' : 'textSecondary'}
+          numberOfLines={1}>
           {preview}
         </ThemedText>
       </View>

@@ -19,17 +19,17 @@ import { READABLE_WIDTH, useIsWide } from '@/hooks/use-wide';
 import { useUser } from '@/hooks/use-users';
 import { useTabBarPadding } from '@/hooks/use-tab-bar-space';
 
-const SIDES = ['Rent/Buy', 'Lend/Sell'] as const;
+const SIDES = ['Renting', 'Lending'] as const;
 type Side = (typeof SIDES)[number];
 
 type Tab = 'active' | 'past' | 'requests';
 
 const TABS: Record<Side, { key: Tab; label: string }[]> = {
-  'Rent/Buy': [
+  'Renting': [
     { key: 'active', label: 'Active Rentals' },
     { key: 'past', label: 'Past Rentals' },
   ],
-  'Lend/Sell': [
+  'Lending': [
     { key: 'active', label: 'Active Lending' },
     { key: 'past', label: 'Past Lending' },
     { key: 'requests', label: 'Requests' },
@@ -37,12 +37,12 @@ const TABS: Record<Side, { key: Tab; label: string }[]> = {
 };
 
 const EMPTY: Record<Side, Record<Tab, string>> = {
-  'Rent/Buy': {
+  'Renting': {
     active: 'Nothing borrowed or on the way right now. Find something on Home.',
     past: 'Items you’ve returned or bought will show up here.',
     requests: '',
   },
-  'Lend/Sell': {
+  'Lending': {
     active: 'No one is borrowing your items right now.',
     past: 'Items that came back to you, or that you sold, will show up here.',
     requests: 'No requests waiting. New borrow and buy requests show up here.',
@@ -65,14 +65,14 @@ function OrdersScreenContent() {
   const user = useCurrentUser();
   const theme = useTheme();
   const wide = useIsWide();
-  const [side, setSide] = useState<Side>('Rent/Buy');
+  const [side, setSide] = useState<Side>('Renting');
   const [tab, setTab] = useState<Tab>('active');
   const [query, setQuery] = useState('');
-  const role = side === 'Rent/Buy' ? 'borrower' : 'lender';
+  const role = side === 'Renting' ? 'borrower' : 'lender';
   const orders = useOrders(user.id, role, query);
   // Unfiltered by search, so the banner counts everything waiting.
   const waiting = useOrders(user.id, 'lender').requests;
-  // Requests only exist on the Lend/Sell side.
+  // Requests only exist on the Lending side.
   const shownTab: Tab = TABS[side].some((option) => option.key === tab) ? tab : 'active';
   const items = orders[shownTab];
 
@@ -84,13 +84,13 @@ function OrdersScreenContent() {
           <SearchBar
             value={query}
             onChangeText={setQuery}
-            placeholder={side === 'Rent/Buy' ? 'Search items or lenders…' : 'Search items or renters…'}
+            placeholder={side === 'Renting' ? 'Search items or lenders…' : 'Search items or renters…'}
             returnKeyType="search"
             clearButtonMode="while-editing"
             autoCorrect={false}
           />
           <ChipGroup variant="segment" options={SIDES} value={side} onChange={(next) => next && setSide(next)} />
-          {side === 'Lend/Sell' && shownTab !== 'requests' && waiting.length > 0 ? (
+          {side === 'Lending' && shownTab !== 'requests' && waiting.length > 0 ? (
             <RequestBanner first={waiting[0]} count={waiting.length} onReview={() => setTab('requests')} />
           ) : null}
           <View style={[styles.tabs, { borderColor: theme.border }]} accessibilityRole="tablist">

@@ -172,9 +172,9 @@ export default function RequestBorrowScreen() {
             <ThemedText style={styles.heading}>Select dates</ThemedText>
             <ThemedText type="small" themeColor="textSecondary">
               {!range
-                ? 'Tap your pickup day.'
+                ? 'Tap the day you’ll pick it up, then the day you’ll return it.'
                 : range.startDate === range.endDate
-                  ? `Tap your return day (up to ${MAX_RENTAL_DAYS} days).`
+                  ? `Now tap the day you’ll return it (up to ${MAX_RENTAL_DAYS} days).`
                   : `Pick up ${formatDay(range.startDate)} · Return by ${formatDay(range.endDate)}${rentalDays(range.startDate, range.endDate) === MAX_RENTAL_DAYS ? ` (${MAX_RENTAL_DAYS} days is the longest)` : ''}`}
             </ThemedText>
             <AvailabilityCalendar

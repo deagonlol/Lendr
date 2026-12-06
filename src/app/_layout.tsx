@@ -131,6 +131,7 @@ export default function RootLayout() {
 
               <Stack.Protected guard={signedIn}>
                 <Stack.Screen name="profile" options={{ title: 'Profile' }} />
+                <Stack.Screen name="about" options={{ title: 'About Lendr' }} />
                 <Stack.Screen name="list" options={{ title: 'List an item' }} />
                 <Stack.Screen name="chat/[id]" options={{ title: '' }} />
                 <Stack.Screen name="request/[listingId]" options={{ title: 'Rent' }} />

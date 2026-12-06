@@ -112,8 +112,10 @@ export function Chip({
       ]}>
       <ThemedText
         type="smallBold"
-        style={{ color: selected ? theme.onAccent : theme.text }}
-        numberOfLines={1}>
+        style={[styles.label, { color: selected ? theme.onAccent : theme.text }]}
+        // A long chip ("PCL (Perry-Castañeda Library)") wraps instead of pushing the page wider than
+        // the screen at large text sizes; a segment gets two lines before it cuts off.
+        numberOfLines={fill ? 2 : undefined}>
         {label}
       </ThemedText>
     </Pressable>
@@ -141,9 +143,15 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     borderWidth: 1,
     alignItems: 'center',
+    maxWidth: '100%',
+  },
+  label: {
+    textAlign: 'center',
   },
   segmentChip: {
     flex: 1,
+    paddingHorizontal: Spacing.two,
+    justifyContent: 'center',
     paddingVertical: Spacing.two + Spacing.half,
   },
 });
