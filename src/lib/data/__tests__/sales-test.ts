@@ -1,4 +1,4 @@
-import { assertCanAcceptSale, saleOrdersFor, validateSaleRequest } from '../sales';
+import { assertCanAcceptSale, isExpiredSale, isSaleDone, saleOrdersFor, validateSaleRequest } from '../sales';
 import type { Listing, Rental, Sale } from '../types';
 
 function listing(overrides: Partial<Listing> = {}): Listing {
@@ -69,7 +69,7 @@ describe('saleOrdersFor', () => {
   const declined = sale({ id: 'no', status: 'declined' });
 
   it('shows buyers their open requests as active and bought items as past', () => {
-    expect(saleOrdersFor([sold, open, declined], 'priya', 'buyer')).toEqual({
+    expect(saleOrdersFor([sold, open, declined], 'priya', 'buyer', '2026-11-05')).toEqual({
       active: [open],
       past: [sold],
       requests: [],
@@ -77,10 +77,35 @@ describe('saleOrdersFor', () => {
   });
 
   it('gives sellers open requests to answer', () => {
-    expect(saleOrdersFor([sold, open, declined], 'alex', 'seller')).toEqual({
+    expect(saleOrdersFor([sold, open, declined], 'alex', 'seller', '2026-11-05')).toEqual({
       active: [],
       past: [sold],
       requests: [open],
     });
+  });
+});
+
+describe('buying with a meetup', () => {
+  const today = '2026-11-05';
+  const meetup = { pickupSpot: 'Gregory Gym' as const, pickupDate: '2026-11-06', pickupTime: '16:00' };
+
+  it('keeps an accepted sale active for both people until the buyer enters the code', () => {
+    const waiting = sale({ id: 'w', status: 'accepted', ...meetup });
+    expect(saleOrdersFor([waiting], 'priya', 'buyer', today).active).toEqual([waiting]);
+    expect(saleOrdersFor([waiting], 'alex', 'seller', today).active).toEqual([waiting]);
+    const done = { ...waiting, pickedUpAt: '2026-11-06T16:05:00Z' };
+    expect(saleOrdersFor([done], 'alex', 'seller', today)).toEqual({ active: [], past: [done], requests: [] });
+  });
+
+  it('treats a sale from before meetups as done', () => {
+    const old = sale({ id: 'old', status: 'accepted' });
+    expect(isSaleDone(old)).toBe(true);
+  });
+
+  it('expires a request once its pickup day has passed', () => {
+    const late = sale({ id: 'late', status: 'requested', ...meetup, pickupDate: '2026-11-04' });
+    expect(isExpiredSale(late, today)).toBe(true);
+    expect(saleOrdersFor([late], 'alex', 'seller', today)).toEqual({ active: [], past: [late], requests: [] });
+    expect(isExpiredSale({ ...late, pickupDate: today }, today)).toBe(false);
   });
 });

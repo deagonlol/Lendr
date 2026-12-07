@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { FEES_CHARGED, type PriceBreakdown as Breakdown } from '@/lib/fees';
+import { FEES_CHARGED, feeLines, type PriceBreakdown as Breakdown } from '@/lib/fees';
 import { formatPrice } from '@/lib/format';
 
 type Props = {
@@ -12,23 +12,29 @@ type Props = {
   role: 'payer' | 'payee';
   /** e.g. "$6/day × 2 days" or "Item price". */
   label: string;
+  /** Which fee applies: a rental's percent or a sale's. */
+  kind: 'rental' | 'sale';
 };
 
 /** What the borrower or buyer pays, and what the lender or seller gets. */
-export function PriceBreakdown({ price, role, label }: Props) {
+export function PriceBreakdown({ price, role, label, kind }: Props) {
   const theme = useTheme();
   const payer = role === 'payer';
   return (
     <View style={styles.box}>
       <Line label={label} value={formatPrice(price.subtotal)} />
-      {payer ? <Line label="Service fee" value={formatPrice(price.fee)} /> : null}
+      {payer
+        ? feeLines(price, kind).map((line) => (
+            <Line key={line.label} label={line.label} value={formatPrice(line.amount)} />
+          ))
+        : null}
       <View style={[styles.rule, { backgroundColor: theme.border }]} />
       <Line label={payer ? 'You pay' : 'You get'} value={formatPrice(payer ? price.total : price.subtotal)} bold />
       <ThemedText type="small" themeColor="textSecondary">
         {payer
           ? FEES_CHARGED
-            ? 'The service fee covers payment protection and support. Sales tax, if any, is added when you’re charged.'
-            : `Beta: the service fee isn’t charged yet. Pay ${formatPrice(price.subtotal)} at pickup.`
+            ? 'Lendr’s fees cover payment protection and support. Sales tax, if any, is added when you’re charged.'
+            : `Beta: Lendr’s fees aren’t charged yet. Pay ${formatPrice(price.subtotal)} at pickup.`
           : 'You keep 100% of your price. Lendr’s fee is paid by the other person.'}
       </ThemedText>
     </View>

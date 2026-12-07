@@ -57,8 +57,9 @@ export type DateRange = { startDate: string; endDate: string };
 
 /**
  * The borrow dates after tapping a day on the calendar. The first tap picks the pickup day; a
- * later day then sets the return day, as long as every day between is free and it fits within
- * MAX_RENTAL_DAYS. Anything else starts over from the tapped day.
+ * later day then sets the return day, as long as every day between is free. A return day past
+ * MAX_RENTAL_DAYS stops at the last allowed day instead of starting over, so tapping "Dec 4, then
+ * Dec 18" still gives a range. Anything else starts over from the tapped day.
  */
 export function pickRange(
   current: DateRange | null,
@@ -67,10 +68,10 @@ export function pickRange(
 ): DateRange | null {
   if (!isFree(date, date)) return current;
   if (current && current.startDate === current.endDate && date > current.startDate) {
-    const extended = { startDate: current.startDate, endDate: date };
-    if (rentalDays(extended.startDate, extended.endDate) <= MAX_RENTAL_DAYS && isFree(extended.startDate, date)) {
-      return extended;
-    }
+    const last = new Date(`${current.startDate}T00:00:00`);
+    last.setDate(last.getDate() + MAX_RENTAL_DAYS - 1);
+    const endDate = date > toDateString(last) ? toDateString(last) : date;
+    if (isFree(current.startDate, endDate)) return { startDate: current.startDate, endDate };
   }
   return { startDate: date, endDate: date };
 }
@@ -194,8 +195,9 @@ export function validateRequest(
   if (listing.rentable === false) {
     throw new RentalError('This item is only for sale.');
   }
-  if (request.offeredPricePerDay != null && request.offeredPricePerDay < listing.pricePerDay) {
-    throw new RentalError('Offer at least the listed daily price.');
+  // Offers can be under the listed price as well as over it: the lender decides.
+  if (request.offeredPricePerDay != null && !(request.offeredPricePerDay > 0)) {
+    throw new RentalError('Offer a daily price above $0.');
   }
   if (listing.pickupSpots?.length && !listing.pickupSpots.includes(request.pickupSpot)) {
     throw new RentalError("Pick one of the lender's pickup spots.");
@@ -399,6 +401,15 @@ export function ordersFor(
   };
 }
 
+/**
+ * A confirmed borrow whose pickup day ended without a handoff. Nothing moves it on by itself: the
+ * two people confirm the pickup or report a no-show, so screens say the day passed instead of
+ * "scheduled".
+ */
+export function isPickupPassed(rental: Rental, today: string) {
+  return rental.status === 'accepted' && rental.startDate < today;
+}
+
 /** A request still waiting for an answer after its pickup day passed. It can't be accepted. */
 export function isExpiredRequest(rental: Rental, today: string) {
   return rental.status === 'requested' && rental.startDate < today;
@@ -437,6 +448,9 @@ export function orderStage(rental: Rental, now: Date, role: 'borrower' | 'lender
         step: 1,
       };
     case 'accepted':
+      if (isPickupPassed(rental, toDateString(now))) {
+        return { status: 'Pickup day passed', tone: 'danger', next: pickup, step: 2 };
+      }
       return { status: 'Awaiting pickup', tone: 'accent', next: pickup, step: 2 };
     case 'picked_up': {
       const late = daysOverdue(rental, now);

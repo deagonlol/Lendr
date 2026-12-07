@@ -8,8 +8,12 @@ export const CATEGORIES = [
   'Shoes',
   'Accessories',
   'Costumes',
+  // For pieces that fit none of the above. Home has no "Other" row; search and filters still find them.
+  'Other',
 ] as const;
 export type Category = (typeof CATEGORIES)[number];
+/** The types that get their own rows on Home ("Other" isn't a useful row). */
+export const BROWSE_CATEGORIES = CATEGORIES.filter((category) => category !== 'Other');
 
 /** Common college events a piece can be worn to. A listing can fit several. */
 export const EVENTS = [
@@ -243,6 +247,16 @@ export type Sale = {
   price: number;
   status: SaleStatus;
   createdAt: string;
+  /** Where and when the buyer picks it up. Missing on requests sent before buying had a meetup. */
+  pickupSpot?: PickupSpot;
+  /** YYYY-MM-DD */
+  pickupDate?: string;
+  /** 24-hour "HH:MM", Austin time. */
+  pickupTime?: string;
+  /** Set when the buyer enters the seller's code at the meetup. That finishes the sale. */
+  pickedUpAt?: string;
+  /** The seller shows this at pickup. Only loaded for the seller. */
+  pickupCode?: string;
 };
 
 export const REVIEW_TAGS = {

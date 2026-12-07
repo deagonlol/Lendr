@@ -7,6 +7,7 @@ import { ListingCard } from '@/components/listing-card';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
+import { padToColumns, useGridColumns } from '@/hooks/use-wide';
 import { useBrowseListings } from '@/hooks/use-browse';
 import { useCurrentUser } from '@/hooks/use-session';
 import { useShelf } from '@/hooks/use-shelves';
@@ -18,6 +19,7 @@ const SUGGESTIONS_SHOWN = 6;
 
 /** One shelf's pieces, with suggestions for more, plus rename, remove, and delete. */
 export default function ShelfScreen() {
+  const columns = useGridColumns();
   const { id } = useLocalSearchParams<{ id: string }>();
   const shelf = useShelf(id);
   const theme = useTheme();
@@ -32,10 +34,10 @@ export default function ShelfScreen() {
         ? shelfSuggestions(
             shelf.listings,
             browsable.filter((listing) => listing.ownerId !== viewer.id),
-            SUGGESTIONS_SHOWN
+            SUGGESTIONS_SHOWN,
           )
         : [],
-    [shelf, browsable, viewer.id]
+    [shelf, browsable, viewer.id],
   );
 
   if (!shelf) {
@@ -72,25 +74,30 @@ export default function ShelfScreen() {
     <ThemedView style={styles.container}>
       <Stack.Screen options={{ title: shelf.name }} />
       <FlatList
-        data={shelf.listings}
-        keyExtractor={(listing) => listing.id}
-        numColumns={2}
-        renderItem={({ item }) => (
-          <View style={styles.cell}>
-            <ListingCard listing={item} />
-            {editing ? (
-              <Pressable
-                onPress={() => run(() => removeFromShelf(shelf.id, item.id))}
-                accessibilityRole="button"
-                accessibilityLabel={`Remove ${item.title} from ${shelf.name}`}
-                style={({ pressed }) => [styles.remove, { borderColor: theme.border }, pressed && styles.pressed]}>
-                <ThemedText type="smallBold" themeColor="danger">
-                  Remove
-                </ThemedText>
-              </Pressable>
-            ) : null}
-          </View>
-        )}
+        key={columns}
+        data={padToColumns(shelf.listings, columns)}
+        keyExtractor={(listing, index) => listing?.id ?? `empty-${index}`}
+        numColumns={columns}
+        renderItem={({ item }) =>
+          !item ? (
+            <View style={styles.cell} />
+          ) : (
+            <View style={styles.cell}>
+              <ListingCard listing={item} />
+              {editing ? (
+                <Pressable
+                  onPress={() => run(() => removeFromShelf(shelf.id, item.id))}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Remove ${item.title} from ${shelf.name}`}
+                  style={({ pressed }) => [styles.remove, { borderColor: theme.border }, pressed && styles.pressed]}>
+                  <ThemedText type="smallBold" themeColor="danger">
+                    Remove
+                  </ThemedText>
+                </Pressable>
+              ) : null}
+            </View>
+          )
+        }
         ListHeaderComponent={
           <View style={styles.header}>
             <ThemedText type="small" themeColor="textSecondary">
@@ -203,7 +210,7 @@ const styles = StyleSheet.create({
   },
   // Keeps a lone card in the last row at half width instead of stretching.
   cell: {
-    flex: 1 / 2,
+    flex: 1,
     gap: Spacing.two,
   },
   remove: {

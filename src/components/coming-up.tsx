@@ -24,7 +24,7 @@ export function ComingUp() {
           key={reminder.key}
           onPress={() => router.push(reminder.href as Href)}
           accessibilityRole="link"
-          accessibilityLabel={[reminder.title, reminder.detail].filter(Boolean).join('. ')}
+          accessibilityLabel={reminder.brief}
           style={({ pressed }) => [styles.row, { borderColor: theme.border }, pressed && styles.pressed]}>
           <View
             style={[
@@ -39,16 +39,13 @@ export function ComingUp() {
               },
             ]}
           />
-          <View style={styles.text}>
-            <ThemedText type="smallBold" themeColor={reminder.tone === 'danger' ? 'danger' : 'text'} numberOfLines={1}>
-              {reminder.title}
-            </ThemedText>
-            {reminder.detail ? (
-              <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-                {reminder.detail}
-              </ThemedText>
-            ) : null}
-          </View>
+          <ThemedText
+            type="small"
+            themeColor={reminder.tone === 'danger' ? 'danger' : 'text'}
+            numberOfLines={1}
+            style={styles.text}>
+            {reminder.brief}
+          </ThemedText>
           <ThemedText themeColor="textSecondary">›</ThemedText>
         </Pressable>
       ))}
@@ -73,7 +70,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.three,
-    paddingTop: Spacing.two,
+    paddingVertical: Spacing.one,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   pressed: {

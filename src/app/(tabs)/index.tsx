@@ -1,25 +1,30 @@
 import { SymbolView } from 'expo-symbols';
-import { router } from 'expo-router';
-import { memo, useCallback, useEffect, useMemo, useState } from 'react';
-import { BackHandler, FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { router, usePathname } from 'expo-router';
+import { memo, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { BackHandler, FlatList, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Button } from '@/components/button';
 import { ComingUp } from '@/components/coming-up';
 import { ListingCard } from '@/components/listing-card';
+import { useRailArrows } from '@/components/rail-arrows';
 import { SearchHeader, type AppliedFilters } from '@/components/search-header';
 import { SearchView, type SearchParams } from '@/components/search-view';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { EVENT_ICONS } from '@/constants/event-icons';
 import { Fonts, Spacing } from '@/constants/theme';
+import { READABLE_WIDTH } from '@/hooks/use-wide';
 import { useBrowseListings, useTrendingListings } from '@/hooks/use-browse';
 import { useBorrowedListings } from '@/hooks/use-listings';
 import { useSavedListings } from '@/hooks/use-saves';
 import { useCurrentUser } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
+import { getLoadFailedSnapshot, isGuest, retryLoad, subscribeToLoadFailed } from '@/lib/data/auth';
 import { EMPTY_FILTERS, matchesFilters } from '@/lib/data/listings';
-import { CATEGORIES, type EventTag, type Listing, type ListingFilters, type ListingSort } from '@/lib/data/types';
+import { BROWSE_CATEGORIES, type EventTag, type Listing, type ListingFilters, type ListingSort } from '@/lib/data/types';
 import { hasSeenTour } from '@/lib/tour';
+import { useTabBarPadding } from '@/hooks/use-tab-bar-space';
 
 const ROW_LENGTH = 10;
 /** Rows added each time the bottom of Home comes into view. */
@@ -110,7 +115,7 @@ const ROWS: RowSpec[] = [
     filters: { ...EMPTY_FILTERS, maxPrice: 5 },
   },
   { key: 'buy', title: 'For sale', params: { sort: 'Newest' }, filters: { ...EMPTY_FILTERS, deal: 'Buy' } },
-  ...CATEGORIES.map((category) => ({
+  ...BROWSE_CATEGORIES.map((category) => ({
     key: `type-${category}`,
     title: category,
     params: { category },
@@ -120,6 +125,7 @@ const ROWS: RowSpec[] = [
 
 /** Home: search, events, and endless rows of listings. Search results open in place. */
 export default function HomeScreen() {
+  const tabBarPadding = useTabBarPadding(Spacing.five);
   const user = useCurrentUser();
   /** Results take over Home once someone actually searches. Null while browsing. */
   const [searching, setSearching] = useState<{
@@ -143,9 +149,9 @@ export default function HomeScreen() {
   const rows = useMemo(() => {
     const combos: RowSpec[] = [];
     for (const event of TILE_ORDER) {
-      for (const category of CATEGORIES) {
+      for (const category of BROWSE_CATEGORIES) {
         const count = everything.filter(
-          (listing) => listing.category === category && listing.events.includes(event)
+          (listing) => listing.category === category && listing.events.includes(event),
         ).length;
         if (count < MIN_COMBO) continue;
         combos.push({
@@ -179,11 +185,15 @@ export default function HomeScreen() {
           return { spec, listings };
         })
         .filter((row) => row.listings.length > 0),
-    [rows, trending, everything, forYou]
+    [rows, trending, everything, forYou],
   );
 
-  // New on this device: show the quick tour once.
+  // New on this device: show the quick tour once, after signing in (it lives behind log in). Only
+  // when Home is the screen showing: Home also sits under links opened straight to another screen.
+  const guest = isGuest(user);
+  const onHome = usePathname() === '/';
   useEffect(() => {
+    if (guest || !onHome) return;
     let cancelled = false;
     void hasSeenTour().then((seen) => {
       if (!seen && !cancelled) router.push('/tour');
@@ -191,7 +201,7 @@ export default function HomeScreen() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [guest, onHome]);
 
   // Android's back button leaves search results before leaving Home.
   useEffect(() => {
@@ -202,6 +212,33 @@ export default function HomeScreen() {
     });
     return () => subscription.remove();
   }, [searching]);
+
+  // The web's back button (and swipe back in a phone browser) does the same: results get their own
+  // history entry, with the same URL and router id, so going back closes them instead of leaving Lendr.
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !searching) return;
+    if (!window.history.state?.lendrSearch) {
+      window.history.pushState({ ...window.history.state, lendrSearch: true }, '');
+    }
+    const onPopState = () => {
+      if (!window.history.state?.lendrSearch) setSearching(null);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [searching]);
+
+  /** Cancel on the web steps back over the results' history entry, so Back doesn't reopen them. */
+  const closeSearch = useCallback(() => {
+    if (Platform.OS === 'web' && window.history.state?.lendrSearch) window.history.back();
+    else setSearching(null);
+  }, []);
+
+  const loadFailed = useSyncExternalStore(subscribeToLoadFailed, getLoadFailedSnapshot, getLoadFailedSnapshot);
+  const [retrying, setRetrying] = useState(false);
+  const retry = useCallback(() => {
+    setRetrying(true);
+    void retryLoad().finally(() => setRetrying(false));
+  }, []);
 
   const openSearch = useCallback((params: SearchParams = {}, extra?: AppliedFilters) => {
     setQuery('');
@@ -225,7 +262,7 @@ export default function HomeScreen() {
             initialFilters={searching.filters}
             initialAvailableToday={searching.availableToday}
             initialSort={searching.sort}
-            onCancel={() => setSearching(null)}
+            onCancel={closeSearch}
           />
         </SafeAreaView>
       </ThemedView>
@@ -254,10 +291,13 @@ export default function HomeScreen() {
             onEndReached={() => setRowCount((count) => Math.min(count + ROWS_PER_PAGE, MAX_ROWS))}
             onEndReachedThreshold={0.8}
             keyboardShouldPersistTaps="handled"
-            contentContainerStyle={styles.content}
+            contentContainerStyle={[styles.content, tabBarPadding]}
+            ListEmptyComponent={loadFailed ? <LoadError retrying={retrying} onRetry={retry} /> : undefined}
             ListHeaderComponent={
               <View style={styles.listHeader}>
-                <View style={styles.padded}>
+                {/* Listings loaded but the account didn't: say so above them. */}
+                {loadFailed && filled.length > 0 ? <LoadError account retrying={retrying} onRetry={retry} /> : null}
+                <View style={[styles.padded, styles.comingUp]}>
                   <ComingUp />
                 </View>
                 <View style={styles.section}>
@@ -267,11 +307,7 @@ export default function HomeScreen() {
                       on campus
                     </ThemedText>
                   </ThemedText>
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
-                    {TILE_ORDER.map((event) => (
-                      <EventTile key={event} event={event} onPress={() => openSearch({ event })} />
-                    ))}
-                  </ScrollView>
+                  <EventRow onPick={(event) => openSearch({ event })} />
                 </View>
               </View>
             }
@@ -279,6 +315,41 @@ export default function HomeScreen() {
         </SearchHeader>
       </SafeAreaView>
     </ThemedView>
+  );
+}
+
+/** Couldn't load: listings (empty Home), or a signed-in person's account (listings showed anyway). */
+function LoadError({ account = false, retrying, onRetry }: { account?: boolean; retrying: boolean; onRetry: () => void }) {
+  return (
+    <View style={[styles.padded, styles.loadError]} accessibilityRole="alert">
+      <ThemedText type="smallBold">{account ? 'Couldn’t load your account.' : 'Couldn’t load listings.'}</ThemedText>
+      <ThemedText type="small" themeColor="textSecondary">
+        {account
+          ? 'Your orders and messages didn’t load. Check your connection, then try again.'
+          : 'Check your connection, then try again.'}
+      </ThemedText>
+      <Button title={retrying ? 'Trying…' : 'Try again'} disabled={retrying} onPress={onRetry} />
+    </View>
+  );
+}
+
+/** The event icons (Game day, Career fair…): a sideways row, with arrows on a laptop. */
+function EventRow({ onPick }: { onPick: (event: EventTag) => void }) {
+  const rail = useRailArrows();
+  return (
+    <View style={styles.rail}>
+      <ScrollView
+        {...rail.props}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.railInset}
+        contentContainerStyle={styles.row}>
+        {TILE_ORDER.map((event) => (
+          <EventTile key={event} event={event} onPress={() => onPick(event)} />
+        ))}
+      </ScrollView>
+      {rail.arrows}
+    </View>
   );
 }
 
@@ -294,7 +365,7 @@ function EventTile({ event, onPress }: { event: EventTag; onPress: () => void })
       <View style={[styles.tileIcon, { backgroundColor: theme.backgroundElement }]}>
         <SymbolView name={EVENT_ICONS[event]} tintColor={theme.accent} size={26} />
       </View>
-      <ThemedText type="small" themeColor="textSecondary" style={styles.tileLabel} numberOfLines={1}>
+      <ThemedText type="small" themeColor="textSecondary" style={styles.tileLabel} numberOfLines={2}>
         {label}
       </ThemedText>
     </Pressable>
@@ -304,6 +375,7 @@ function EventTile({ event, onPress }: { event: EventTag; onPress: () => void })
 type ListingRowProps = { spec: RowSpec; listings: Listing[]; onViewAll: (params: SearchParams) => void };
 
 const ListingRow = memo(function ListingRow({ spec, listings, onViewAll }: ListingRowProps) {
+  const rail = useRailArrows();
   return (
     <View style={styles.section}>
       <View style={[styles.padded, styles.sectionHeader]}>
@@ -312,26 +384,33 @@ const ListingRow = memo(function ListingRow({ spec, listings, onViewAll }: Listi
           onPress={() => onViewAll(spec.params)}
           accessibilityRole="link"
           accessibilityLabel={`View all ${spec.title}`}
-          hitSlop={8}>
+          hitSlop={8}
+          // hitSlop does nothing on the web: real padding, cancelled by margin so the row doesn't move.
+          style={styles.viewAllTarget}>
           <ThemedText type="smallBold" themeColor="accent" style={styles.viewAll}>
             View all
           </ThemedText>
         </Pressable>
       </View>
-      <FlatList
-        horizontal
-        data={listings}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <View style={styles.card}>
-            <ListingCard listing={item} />
-          </View>
-        )}
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.row}
-        initialNumToRender={3}
-        windowSize={3}
-      />
+      <View style={styles.rail}>
+        <FlatList
+          {...rail.props}
+          horizontal
+          data={listings}
+          keyExtractor={(item) => item.id}
+          renderItem={({ item }) => (
+            <View style={styles.card}>
+              <ListingCard listing={item} />
+            </View>
+          )}
+          showsHorizontalScrollIndicator={false}
+          style={styles.railInset}
+          contentContainerStyle={styles.row}
+          initialNumToRender={3}
+          windowSize={3}
+        />
+        {rail.arrows}
+      </View>
     </View>
   );
 });
@@ -340,6 +419,9 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
+  rail: {
+    position: 'relative',
+  },
   content: {
     paddingBottom: Spacing.five,
     gap: Spacing.five,
@@ -347,24 +429,38 @@ const styles = StyleSheet.create({
   listHeader: {
     gap: Spacing.five,
   },
+  loadError: {
+    marginTop: Spacing.five,
+    gap: Spacing.two,
+  },
   padded: {
     paddingHorizontal: Spacing.three,
     gap: Spacing.three,
+  },
+  // Same width as the search bar above it on a laptop (720px). Phones are narrower, so no effect.
+  comingUp: {
+    maxWidth: READABLE_WIDTH + 2 * Spacing.three,
   },
   section: {
     gap: Spacing.three,
   },
   hero: {
     fontFamily: Fonts.heading,
-    fontSize: 30,
-    lineHeight: 36,
+    fontSize: 28,
+    lineHeight: 34,
   },
   row: {
     paddingHorizontal: Spacing.three,
+    // Room inside the scroller for a card's focus ring, which it would clip; railInset takes it back.
+    paddingVertical: 4,
     gap: Spacing.three,
   },
+  railInset: {
+    marginVertical: -4,
+  },
   tile: {
-    width: 76,
+    // Wide enough for "GRADUATION" and "HALLOWEEN" on one line.
+    width: 84,
     alignItems: 'center',
     gap: Spacing.one,
   },
@@ -379,9 +475,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   tileLabel: {
-    fontSize: 11,
+    fontSize: 12,
+    lineHeight: 16,
+    textAlign: 'center',
     textTransform: 'uppercase',
-    letterSpacing: 0.5,
+    letterSpacing: 0.25,
   },
   sectionHeader: {
     flexDirection: 'row',
@@ -390,11 +488,18 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontFamily: Fonts.heading,
-    fontSize: 22,
-    lineHeight: 28,
+    fontSize: 20,
+    lineHeight: 26,
+  },
+  viewAllTarget: {
+    paddingVertical: 14,
+    marginVertical: -14,
+    paddingLeft: Spacing.three,
+    marginLeft: -Spacing.three,
   },
   viewAll: {
     fontSize: 12,
+    lineHeight: 16,
     textTransform: 'uppercase',
   },
   card: {

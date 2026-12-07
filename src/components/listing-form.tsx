@@ -1,8 +1,17 @@
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { SymbolView } from 'expo-symbols';
-import { useEffect, useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+  type LayoutChangeEvent,
+  type ScrollViewInstance,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
@@ -11,14 +20,16 @@ import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
+import { READABLE_WIDTH } from '@/hooks/use-wide';
 import { useListings } from '@/hooks/use-listings';
 import { useCurrentUser } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
 import { findSimilarListings, preparePhoto, rankByMatches, warmUpImageSearch } from '@/lib/data/image-search';
-import { replacementValueError } from '@/lib/data/listings';
+import { REPLACEMENT_CAP_MULTIPLIER, replacementValueError } from '@/lib/data/listings';
 import { suggestedDailyPrice, suggestedSalePrice, suggestFromLookalikes } from '@/lib/data/search';
 import { deleteListingDraft, loadListingDraft, newDraftId, saveListingDraft } from '@/lib/drafts';
 import { formatPrice } from '@/lib/format';
+import { useTabBarPadding } from '@/hooks/use-tab-bar-space';
 import {
   CATEGORIES,
   EVENTS,
@@ -73,6 +84,7 @@ export function ListingForm({
   children,
   footer,
 }: ListingFormProps) {
+  const tabBarPadding = useTabBarPadding(Spacing.six);
   const theme = useTheme();
   const listings = useListings();
   const [imageUris, setImageUris] = useState<string[]>(initial?.imageUris ?? []);
@@ -95,6 +107,15 @@ export function ListingForm({
   );
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** Turned on by tapping the button with something missing: the missing fields turn red. */
+  const [showMissing, setShowMissing] = useState(false);
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  /** Where each required field sits in the form, to scroll to the first missing one. */
+  // A plain object kept across renders: layout writes to it, and only the button press reads it.
+  const [fieldY] = useState<Partial<Record<RequiredField, number>>>(() => ({}));
+  const at = (key: RequiredField) => (event: LayoutChangeEvent) => {
+    fieldY[key] = event.nativeEvent.layout.y;
+  };
 
   // New listings keep a draft on the device, so leaving the form doesn't lose it. Each new form is
   // its own draft; tapping a draft in the closet opens the form with that one.
@@ -247,14 +268,21 @@ export function ListingForm({
       : replacementText === ''
         ? 'Required when it can’t be bought.'
         : replacementValueError(replacementAmount, pricePerDay);
-  const isValid =
-    imageUris.length > 0 &&
-    title.trim().length > 0 &&
-    category !== null &&
-    size !== null &&
-    priceOk &&
-    saleOk &&
-    replacementProblem === null;
+  // What still stops it posting, in the order the fields appear.
+  const missing: { key: RequiredField; label: string }[] = [
+    imageUris.length === 0 && { key: 'photos' as const, label: 'a photo' },
+    title.trim().length === 0 && { key: 'title' as const, label: 'a title' },
+    category === null && { key: 'type' as const, label: 'a type' },
+    size === null && { key: 'size' as const, label: 'a size' },
+    !priceOk && { key: 'price' as const, label: 'a daily price' },
+    !saleOk && {
+      key: 'sale' as const,
+      label: saleText === '' || !rents ? 'a sale price' : 'a sale price above the daily price',
+    },
+    replacementProblem !== null && { key: 'replacement' as const, label: 'a missing-item fee' },
+  ].filter((item) => item !== false);
+  const isValid = missing.length === 0;
+  const isMissing = (key: RequiredField) => showMissing && missing.some((item) => item.key === key);
 
   const photosLeft = MAX_LISTING_PHOTOS - imageUris.length;
 
@@ -296,6 +324,7 @@ export function ListingForm({
   }
 
   function resetForm() {
+    setShowMissing(false);
     setImageUris([]);
     setTitle('');
     setDescription('');
@@ -313,7 +342,13 @@ export function ListingForm({
   }
 
   async function handleSubmit() {
-    if (!isValid || !category || !size || submitting) return;
+    if (!isValid) {
+      setShowMissing(true);
+      const y = fieldY[missing[0].key];
+      if (y !== undefined) scrollRef.current?.scrollTo({ y: Math.max(y - 16, 0), animated: true });
+      return;
+    }
+    if (!category || !size || submitting) return;
     setError(null);
     setSubmitting(true);
     try {
@@ -353,7 +388,8 @@ export function ListingForm({
       <SafeAreaView style={styles.container} edges={safeAreaTop ? ['top'] : []}>
         <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <ScrollView
-            contentContainerStyle={styles.content}
+            ref={scrollRef}
+            contentContainerStyle={[styles.content, tabBarPadding]}
             keyboardShouldPersistTaps="handled"
             contentInsetAdjustmentBehavior="automatic">
             {heading ? <ThemedText type="subtitle">{heading}</ThemedText> : null}
@@ -380,7 +416,7 @@ export function ListingForm({
               </View>
             ) : null}
 
-            <Field label={`Photos (${imageUris.length}/${MAX_LISTING_PHOTOS})`}>
+            <Field label="Photos" missing={isMissing('photos')} onLayout={at('photos')}>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photos}>
                 {imageUris.map((uri, index) => (
                   <View key={`${uri}-${index}`} style={styles.photo}>
@@ -389,7 +425,7 @@ export function ListingForm({
                       accessibilityRole="button"
                       accessibilityLabel={index === 0 ? 'Cover photo' : `Photo ${index + 1}, make cover`}
                       style={StyleSheet.absoluteFill}>
-                      <Image
+                      <Image accessibilityLabel=""
                         source={uri}
                         style={[StyleSheet.absoluteFill, { backgroundColor: theme.backgroundElement }]}
                         contentFit="cover"
@@ -448,12 +484,14 @@ export function ListingForm({
                 ) : null}
               </ScrollView>
               <ThemedText type="small" themeColor="textSecondary">
-                Show the front, back, and any details. Tap a photo to make it the cover.
+                One is enough to post, and you can add up to {MAX_LISTING_PHOTOS}. The first is the cover; tap another to swap.
               </ThemedText>
             </Field>
 
             <TextField
               label="Title"
+              missing={isMissing('title')}
+              onLayout={at('title')}
               value={title}
               onChangeText={setTitle}
               placeholder="e.g. Burnt orange gameday polo"
@@ -493,15 +531,15 @@ export function ListingForm({
               </View>
             ) : null}
 
-            <Field label="Type">
+            <Field label="Type" missing={isMissing('type')} onLayout={at('type')}>
               <ChipGroup options={CATEGORIES} value={category} onChange={setCategory} />
             </Field>
 
-            <Field label="Good for (optional)">
+            <Field label="Good for (optional)" hint="Pick any that fit, or skip it if none do.">
               <MultiChipGroup options={EVENTS} values={events} onChange={setEvents} />
             </Field>
 
-            <Field label="Size">
+            <Field label="Size" missing={isMissing('size')} onLayout={at('size')}>
               <ChipGroup options={SIZES} value={size} onChange={setSize} />
             </Field>
 
@@ -542,6 +580,8 @@ export function ListingForm({
             {rents ? (
               <TextField
                 label="Price per day ($)"
+                missing={isMissing('price')}
+                onLayout={at('price')}
                 value={price}
                 onChangeText={setPrice}
                 placeholder="5"
@@ -560,6 +600,8 @@ export function ListingForm({
               <>
                 <TextField
                   label="Sale price ($)"
+                  missing={isMissing('sale')}
+                  onLayout={at('sale')}
                   value={salePrice}
                   onChangeText={setSalePrice}
                   placeholder="40"
@@ -587,6 +629,8 @@ export function ListingForm({
               <>
                 <TextField
                   label="Missing-item fee ($)"
+                  missing={isMissing('replacement')}
+                  onLayout={at('replacement')}
                   value={replacement}
                   onChangeText={setReplacement}
                   keyboardType="decimal-pad"
@@ -596,7 +640,7 @@ export function ListingForm({
                   themeColor={replacementText !== '' && replacementProblem ? 'danger' : 'textSecondary'}>
                   {replacementText !== '' && replacementProblem
                     ? replacementProblem
-                    : 'What the borrower pays if they lose it, like what it would cost to replace. Borrowers see this before they ask to borrow.'}
+                    : `What the borrower pays if they lose it, like what it would cost to replace, up to ${REPLACEMENT_CAP_MULTIPLIER}× the daily rate. Borrowers see this before they ask to borrow.`}
                 </ThemedText>
               </>
             ) : rents ? (
@@ -612,7 +656,15 @@ export function ListingForm({
             ) : null}
 
             {children}
-            <Button title={submitLabel} onPress={handleSubmit} disabled={!isValid || submitting} />
+            {!isValid ? (
+              <ThemedText
+                type="small"
+                themeColor={showMissing ? 'danger' : 'textSecondary'}
+                accessibilityLiveRegion="polite">
+                Still needed: {listPhrase(missing.map((item) => item.label))}.
+              </ThemedText>
+            ) : null}
+            <Button title={submitLabel} onPress={handleSubmit} disabled={submitting} />
             {footer}
           </ScrollView>
         </KeyboardAvoidingView>
@@ -621,10 +673,34 @@ export function ListingForm({
   );
 }
 
-function Field({ label, children }: { label: string; children: ReactNode }) {
+type RequiredField = 'photos' | 'title' | 'type' | 'size' | 'price' | 'sale' | 'replacement';
+
+/** "a, b and c". */
+function listPhrase(items: string[]) {
+  return items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
+}
+
+type FieldProps = {
+  label: string;
+  /** A line under the label, e.g. what to pick. */
+  hint?: string;
+  /** Marks a required field that's still empty, after someone tries to submit. */
+  missing?: boolean;
+  onLayout?: (event: LayoutChangeEvent) => void;
+  children: ReactNode;
+};
+
+function Field({ label, hint, missing = false, onLayout, children }: FieldProps) {
   return (
-    <View style={styles.field}>
-      <ThemedText type="smallBold">{label}</ThemedText>
+    <View style={styles.field} onLayout={onLayout}>
+      <ThemedText type="smallBold" themeColor={missing ? 'danger' : undefined}>
+        {missing ? `${label} · needed` : label}
+      </ThemedText>
+      {hint ? (
+        <ThemedText type="small" themeColor="textSecondary">
+          {hint}
+        </ThemedText>
+      ) : null}
       {children}
     </View>
   );
@@ -656,6 +732,10 @@ const styles = StyleSheet.create({
     padding: Spacing.three,
     paddingBottom: Spacing.six,
     gap: Spacing.four,
+    // Stays a readable width in a wide browser window (no effect on a phone).
+    width: '100%',
+    maxWidth: READABLE_WIDTH,
+    alignSelf: 'center',
   },
   photos: {
     gap: Spacing.two,
@@ -691,7 +771,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   tagText: {
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 16,
   },
   field: {

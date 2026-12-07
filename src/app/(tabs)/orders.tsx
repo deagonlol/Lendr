@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { SymbolView } from 'expo-symbols';
 
 import { ChipGroup } from '@/components/chip-group';
 import { OrderCard, SaleOrderCard } from '@/components/order-card';
@@ -8,24 +9,27 @@ import { SearchBar } from '@/components/search-bar';
 import { TabHeader } from '@/components/tab-header';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { GuestGate } from '@/components/guest-gate';
 import { Spacing } from '@/constants/theme';
-import { useListing } from '@/hooks/use-listings';
+import { useOrderListing } from '@/hooks/use-listings';
 import { useOrders, type OrderItem } from '@/hooks/use-rentals';
 import { useCurrentUser } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
+import { READABLE_WIDTH, useIsWide } from '@/hooks/use-wide';
 import { useUser } from '@/hooks/use-users';
+import { useTabBarPadding } from '@/hooks/use-tab-bar-space';
 
-const SIDES = ['Rent/Buy', 'Lend/Sell'] as const;
+const SIDES = ['Renting', 'Lending'] as const;
 type Side = (typeof SIDES)[number];
 
 type Tab = 'active' | 'past' | 'requests';
 
 const TABS: Record<Side, { key: Tab; label: string }[]> = {
-  'Rent/Buy': [
+  'Renting': [
     { key: 'active', label: 'Active Rentals' },
     { key: 'past', label: 'Past Rentals' },
   ],
-  'Lend/Sell': [
+  'Lending': [
     { key: 'active', label: 'Active Lending' },
     { key: 'past', label: 'Past Lending' },
     { key: 'requests', label: 'Requests' },
@@ -33,12 +37,12 @@ const TABS: Record<Side, { key: Tab; label: string }[]> = {
 };
 
 const EMPTY: Record<Side, Record<Tab, string>> = {
-  'Rent/Buy': {
+  'Renting': {
     active: 'Nothing borrowed or on the way right now. Find something on Home.',
     past: 'Items you’ve returned or bought will show up here.',
     requests: '',
   },
-  'Lend/Sell': {
+  'Lending': {
     active: 'No one is borrowing your items right now.',
     past: 'Items that came back to you, or that you sold, will show up here.',
     requests: 'No requests waiting. New borrow and buy requests show up here.',
@@ -49,33 +53,44 @@ const keyOf = (item: OrderItem) => (item.kind === 'rental' ? `r-${item.rental.id
 
 /** Your orders: what you're renting or buying, and what you're lending or selling. */
 export default function OrdersScreen() {
+  return (
+    <GuestGate title="My Orders" message="Log in to borrow and buy.">
+      <OrdersScreenContent />
+    </GuestGate>
+  );
+}
+
+function OrdersScreenContent() {
+  const tabBarPadding = useTabBarPadding(Spacing.five);
   const user = useCurrentUser();
   const theme = useTheme();
-  const [side, setSide] = useState<Side>('Rent/Buy');
+  const wide = useIsWide();
+  const [side, setSide] = useState<Side>('Renting');
   const [tab, setTab] = useState<Tab>('active');
   const [query, setQuery] = useState('');
-  const role = side === 'Rent/Buy' ? 'borrower' : 'lender';
+  const role = side === 'Renting' ? 'borrower' : 'lender';
   const orders = useOrders(user.id, role, query);
   // Unfiltered by search, so the banner counts everything waiting.
   const waiting = useOrders(user.id, 'lender').requests;
-  // Requests only exist on the Lend/Sell side.
+  // Requests only exist on the Lending side.
   const shownTab: Tab = TABS[side].some((option) => option.key === tab) ? tab : 'active';
   const items = orders[shownTab];
 
   return (
     <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.container} edges={['top']}>
+      {/* A laptop: a readable column, centered, instead of order cards across the whole window. */}
+      <SafeAreaView style={[styles.container, wide && styles.readable]} edges={['top']}>
         <TabHeader title="My Orders">
           <SearchBar
             value={query}
             onChangeText={setQuery}
-            placeholder={side === 'Rent/Buy' ? 'Search items or lenders…' : 'Search items or renters…'}
+            placeholder={side === 'Renting' ? 'Search items or lenders…' : 'Search items or renters…'}
             returnKeyType="search"
             clearButtonMode="while-editing"
             autoCorrect={false}
           />
           <ChipGroup variant="segment" options={SIDES} value={side} onChange={(next) => next && setSide(next)} />
-          {side === 'Lend/Sell' && shownTab !== 'requests' && waiting.length > 0 ? (
+          {side === 'Lending' && shownTab !== 'requests' && waiting.length > 0 ? (
             <RequestBanner first={waiting[0]} count={waiting.length} onReview={() => setTab('requests')} />
           ) : null}
           <View style={[styles.tabs, { borderColor: theme.border }]} accessibilityRole="tablist">
@@ -113,7 +128,7 @@ export default function OrdersScreen() {
               {query.trim() ? 'No orders match your search.' : EMPTY[side][shownTab]}
             </ThemedText>
           }
-          contentContainerStyle={styles.list}
+          contentContainerStyle={[styles.list, tabBarPadding]}
           contentInsetAdjustmentBehavior="automatic"
           keyboardShouldPersistTaps="handled"
         />
@@ -126,7 +141,7 @@ export default function OrdersScreen() {
 function RequestBanner({ first, count, onReview }: { first: OrderItem; count: number; onReview: () => void }) {
   const theme = useTheme();
   const listingId = first.kind === 'rental' ? first.rental.listingId : first.sale.listingId;
-  const listing = useListing(listingId);
+  const listing = useOrderListing(listingId);
   const asker = useUser(first.kind === 'rental' ? first.rental.borrowerId : first.sale.buyerId);
   const want = first.kind === 'rental' ? 'wants to borrow' : 'wants to buy';
   const title = `${count} request${count === 1 ? '' : 's'} waiting`;
@@ -139,13 +154,15 @@ function RequestBanner({ first, count, onReview }: { first: OrderItem; count: nu
       accessibilityLabel={`${title}. ${detail}. Review`}
       style={({ pressed }) => [
         styles.banner,
-        { borderColor: theme.accent, backgroundColor: theme.backgroundElement },
+        { borderColor: theme.accent, backgroundColor: theme.backgroundCard },
         pressed && styles.pressed,
       ]}>
       <View style={[styles.bannerIcon, { backgroundColor: theme.accent }]}>
-        <ThemedText type="smallBold" themeColor="onAccent">
-          {count}
-        </ThemedText>
+        <SymbolView
+          name={{ ios: 'bag.fill', android: 'shopping_bag', web: 'shopping_bag' }}
+          tintColor={theme.onAccent}
+          size={14}
+        />
       </View>
       <View style={styles.bannerText}>
         <ThemedText type="smallBold">{title}</ThemedText>
@@ -161,6 +178,11 @@ function RequestBanner({ first, count, onReview }: { first: OrderItem; count: nu
 }
 
 const styles = StyleSheet.create({
+  readable: {
+    width: '100%',
+    maxWidth: READABLE_WIDTH,
+    alignSelf: 'center',
+  },
   container: {
     flex: 1,
   },
@@ -183,9 +205,9 @@ const styles = StyleSheet.create({
     padding: Spacing.three,
   },
   bannerIcon: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -1,10 +1,11 @@
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { ListingGrid } from '@/components/listing-grid';
 import { PeopleStrip } from '@/components/people-strip';
+import { PhotoCropper, type PhotoCrop } from '@/components/photo-cropper';
 import { SearchHeader, type AppliedFilters } from '@/components/search-header';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -91,6 +92,8 @@ export function SearchView({
   );
   const [photoMessage, setPhotoMessage] = useState<string | null>(null);
   const [photoBusy, setPhotoBusy] = useState(false);
+  /** On the web, the picked photo waiting to be cropped before it's searched. */
+  const [cropping, setCropping] = useState<{ uri: string; width: number; height: number } | null>(null);
   /** The photo being searched with and the listings that look like it, closest first. */
   const [photoSearch, setPhotoSearch] = useState<{ uri: string; matches: PhotoMatch[] } | null>(null);
   const [availableToday, setAvailableToday] = useState(initialAvailableToday ?? false);
@@ -151,7 +154,14 @@ export function SearchView({
       filters.maxPrice !== null);
 
   async function searchByPhoto(source: 'library' | 'camera') {
-    const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.8 };
+    // Phones crop with the system's own square crop step. The web picker has none, so the web
+    // shows PhotoCropper after picking instead.
+    const options: ImagePicker.ImagePickerOptions = {
+      mediaTypes: ['images'],
+      quality: 0.8,
+      allowsEditing: Platform.OS !== 'web',
+      aspect: [1, 1],
+    };
     if (source === 'camera') {
       const permission = await ImagePicker.requestCameraPermissionsAsync();
       if (!permission.granted) {
@@ -169,14 +179,24 @@ export function SearchView({
       setPhotoMessage('Could not read that photo.');
       return;
     }
+    if (Platform.OS === 'web' && asset.width > 0 && asset.height > 0) {
+      setCropping({ uri: asset.uri, width: asset.width, height: asset.height });
+      return;
+    }
+    await runPhotoSearch(asset.uri);
+  }
+
+  async function runPhotoSearch(uri: string, crop?: PhotoCrop) {
     setPhotoBusy(true);
     setPhotoMessage(null);
     try {
-      const matches = await findSimilarListings(await preparePhoto(asset.uri));
+      const base64 = await preparePhoto(uri, crop);
+      const matches = await findSimilarListings(base64);
       // Typed words would hide visual matches whose titles don't mention them. Chips still narrow.
       update({ query: '', words: [], interpreted: false });
       setText('');
-      setPhotoSearch({ uri: asset.uri, matches });
+      // Show the part of the photo that was searched.
+      setPhotoSearch({ uri: crop ? `data:image/jpeg;base64,${base64}` : uri, matches });
     } catch (e) {
       setPhotoMessage(e instanceof Error ? e.message : 'Photo search failed.');
     } finally {
@@ -232,7 +252,7 @@ export function SearchView({
       ) : null}
       {photoSearch ? (
         <View style={styles.photoSearch}>
-          <Image source={{ uri: photoSearch.uri }} style={styles.photoThumb} contentFit="cover" />
+          <Image accessibilityLabel="" source={{ uri: photoSearch.uri }} style={styles.photoThumb} contentFit="cover" />
           <ThemedText type="small" themeColor="textSecondary" style={styles.flex}>
             Similar to your photo
           </ThemedText>
@@ -295,6 +315,17 @@ export function SearchView({
           }
         />
       </SearchHeader>
+      {cropping ? (
+        <PhotoCropper
+          {...cropping}
+          onCancel={() => setCropping(null)}
+          onDone={(crop) => {
+            const { uri } = cropping;
+            setCropping(null);
+            void runPhotoSearch(uri, crop);
+          }}
+        />
+      ) : null}
     </ThemedView>
   );
 }

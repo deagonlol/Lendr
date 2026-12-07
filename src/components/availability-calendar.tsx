@@ -24,6 +24,8 @@ type AvailabilityCalendarProps = {
 
 const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 const MONTHS_AHEAD = 3;
+/** How soon a second select of the same day counts as the same tap. */
+const REPEAT_TAP_MS = 700;
 
 /**
  * Month grid showing booked, blocked, and free days. Owners can tap to block days off; borrowers
@@ -68,10 +70,22 @@ export function AvailabilityCalendar({
     anchor: null,
     last: null,
   });
+  // One tap can arrive twice: on an iPhone the slide handler sees the touch, and the day's button then
+  // gets the click Safari sends afterwards. Counted twice, the second tap of a range ("Dec 4, then
+  // Dec 11") would start over at Dec 11. So a repeat of the same day within a moment is dropped.
+  const lastSelect = useRef<{ date: string; at: number } | null>(null);
+  const selectDay = (date: string) => {
+    const now = Date.now();
+    const previous = lastSelect.current;
+    if (previous && previous.date === date && now - previous.at < REPEAT_TAP_MS) return;
+    lastSelect.current = { date, at: now };
+    onSelectDay?.(date);
+  };
+
   // Read through a ref so the responder, made once, always sees this month's days and callbacks.
-  const live = useRef({ cells, today, onSelectDay, onDragRange, onDragChange });
+  const live = useRef({ cells, today, selectDay, onDragRange, onDragChange });
   useLayoutEffect(() => {
-    live.current = { cells, today, onSelectDay, onDragRange, onDragChange };
+    live.current = { cells, today, selectDay, onDragRange, onDragChange };
   });
 
   const responder = useMemo(() => {
@@ -115,7 +129,7 @@ export function AvailabilityCalendar({
       onPanResponderRelease: () => {
         const { anchor, last } = drag.current;
         // A tap without sliding works like before: first tap starts, second tap ends.
-        if (anchor && last === anchor) live.current.onSelectDay?.(anchor);
+        if (anchor && last === anchor) live.current.selectDay(anchor);
         live.current.onDragChange?.(false);
       },
       onPanResponderTerminate: () => live.current.onDragChange?.(false),
@@ -131,8 +145,7 @@ export function AvailabilityCalendar({
           disabled={monthOffset === 0}
           accessibilityRole="button"
           accessibilityLabel="Previous month"
-          hitSlop={8}
-          style={monthOffset === 0 && styles.hidden}>
+          style={[styles.arrow, monthOffset === 0 && styles.hidden]}>
           <ThemedText>‹</ThemedText>
         </Pressable>
         <ThemedText type="smallBold">{monthLabel}</ThemedText>
@@ -141,8 +154,7 @@ export function AvailabilityCalendar({
           disabled={monthOffset === MONTHS_AHEAD - 1}
           accessibilityRole="button"
           accessibilityLabel="Next month"
-          hitSlop={8}
-          style={monthOffset === MONTHS_AHEAD - 1 && styles.hidden}>
+          style={[styles.arrow, monthOffset === MONTHS_AHEAD - 1 && styles.hidden]}>
           <ThemedText>›</ThemedText>
         </Pressable>
       </View>
@@ -174,7 +186,7 @@ export function AvailabilityCalendar({
                 : past
                   ? 'past'
                   : 'free';
-          const onPress = picking ? onSelectDay : onToggleDay;
+          const onPress = picking ? selectDay : onToggleDay;
           return (
             <Pressable
               key={date}
@@ -208,7 +220,7 @@ export function AvailabilityCalendar({
 
       {dragging ? (
         <ThemedText type="small" themeColor="textSecondary" style={styles.hint}>
-          Slide across the days you want, or tap a start and an end.
+          You can also slide a finger across the days you want.
         </ThemedText>
       ) : null}
       <View style={styles.legend}>
@@ -242,7 +254,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: Spacing.two,
+  },
+  // A full-size tap target for the small ‹ › (hitSlop doesn't widen it on the web).
+  arrow: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   hidden: {
     opacity: 0,
@@ -250,6 +268,8 @@ const styles = StyleSheet.create({
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
+    // Holding a day shouldn't select its number or open Safari's Copy / Look Up menu.
+    userSelect: 'none',
   },
   cell: {
     width: '14.2857%',

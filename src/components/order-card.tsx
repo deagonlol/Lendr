@@ -7,22 +7,23 @@ import { Pressable, Share, StyleSheet, View } from 'react-native';
 import { Button } from '@/components/button';
 import { ThemedText } from '@/components/themed-text';
 import { Fonts, Spacing } from '@/constants/theme';
-import { useListing } from '@/hooks/use-listings';
+import { useOrderListing } from '@/hooks/use-listings';
 import { useNow } from '@/hooks/use-now';
 import { useOpenProposal } from '@/hooks/use-proposals';
 import { useTheme } from '@/hooks/use-theme';
 import { useUser } from '@/hooks/use-users';
 import { getOrCreateConversation } from '@/lib/data/messages';
-import { codeToShow, ORDER_STEPS, orderStage, rentalDays } from '@/lib/data/rentals';
+import { codeToShow, ORDER_STEPS, orderStage, rentalDays, toDateString } from '@/lib/data/rentals';
+import { isExpiredSale, isSaleDone } from '@/lib/data/sales';
 import type { Rental, Sale } from '@/lib/data/types';
-import { formatDateRange, formatPrice } from '@/lib/format';
+import { formatDateRange, formatDay, formatPrice, formatTime } from '@/lib/format';
 
 type Role = 'borrower' | 'lender';
 type Tone = 'accent' | 'danger' | 'muted';
 
 /** One borrow on the Orders tab: the item, who it's with, a step tracker, the handoff code, and chat. */
 export function OrderCard({ rental, role }: { rental: Rental; role: Role }) {
-  const listing = useListing(rental.listingId);
+  const listing = useOrderListing(rental.listingId);
   const otherId = role === 'borrower' ? rental.lenderId : rental.borrowerId;
   const other = useUser(otherId);
   const now = useNow();
@@ -82,18 +83,24 @@ export function OrderCard({ rental, role }: { rental: Rental; role: Role }) {
 
 /** One buy request on the Orders tab, styled like a borrow but without the tracker. */
 export function SaleOrderCard({ sale, role }: { sale: Sale; role: Role }) {
-  const listing = useListing(sale.listingId);
+  const listing = useOrderListing(sale.listingId);
   const otherId = role === 'borrower' ? sale.sellerId : sale.buyerId;
   const other = useUser(otherId);
   const otherLabel = role === 'borrower' ? 'Seller' : 'Buyer';
-  const open = sale.status === 'requested';
-  const status = open
-    ? role === 'lender'
-      ? 'Wants to buy it'
-      : 'Waiting for the seller'
-    : role === 'lender'
-      ? 'Sold'
-      : 'Bought';
+  const expired = isExpiredSale(sale, toDateString(new Date()));
+  const open = sale.status === 'requested' && !expired;
+  const pickup = sale.status === 'accepted' && !isSaleDone(sale);
+  const status = expired
+    ? 'Expired'
+    : open
+      ? role === 'lender'
+        ? 'Wants to buy it'
+        : 'Waiting for the seller'
+      : pickup
+        ? 'Pickup'
+        : role === 'lender'
+          ? 'Sold'
+          : 'Bought';
   const openDetail = () => router.push(`/sale/${sale.id}`);
 
   return (
@@ -104,15 +111,25 @@ export function SaleOrderCard({ sale, role }: { sale: Sale; role: Role }) {
       onOpen={openDetail}
       menuExtras={[{ label: 'Request details', onPress: openDetail }]}
       otherLabel={otherLabel}
-      primary={open && role === 'lender' ? { title: 'Review', onPress: openDetail } : undefined}
+      primary={
+        open && role === 'lender'
+          ? { title: 'Review', onPress: openDetail }
+          : pickup
+            ? { title: role === 'lender' ? 'Show code' : 'Enter code', onPress: openDetail }
+            : undefined
+      }
       summary={
         <OrderSummary
           title={listing?.title ?? 'Item'}
           imageUri={listing?.imageUris[0]}
           person={`${otherLabel}: ${other?.name ?? 'Unknown'}`}
-          detail={`${formatPrice(sale.price)} to buy`}
+          detail={
+            sale.pickupDate && (open || pickup)
+              ? `${formatPrice(sale.price)} · ${formatDay(sale.pickupDate)}${sale.pickupTime ? `, ${formatTime(sale.pickupTime)}` : ''}`
+              : formatPrice(sale.price)
+          }
           status={status}
-          tone={open && role === 'lender' ? 'accent' : 'muted'}
+          tone={(open && role === 'lender') || pickup ? 'accent' : 'muted'}
           next={null}
         />
       }
@@ -150,7 +167,7 @@ function CardFrame({
   tracker,
 }: CardFrameProps) {
   const theme = useTheme();
-  const listing = useListing(listingId);
+  const listing = useOrderListing(listingId);
   const [error, setError] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -269,7 +286,7 @@ function OrderSummary({ title, imageUri, person, detail, status, tone, next }: O
   const theme = useTheme();
   return (
     <View style={styles.top}>
-      <Image
+      <Image accessibilityLabel=""
         source={imageUri}
         style={[styles.image, { backgroundColor: theme.background }]}
         contentFit="cover"

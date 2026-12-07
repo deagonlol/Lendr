@@ -65,12 +65,6 @@ export function ProfileHeader({ user, children, onAvatarPress }: ProfileHeaderPr
         />
       </View>
 
-      {stats.topEvents.length > 0 ? (
-        <ThemedText type="small" themeColor="textSecondary">
-          Go-to for: {stats.topEvents.join(' · ')}
-        </ThemedText>
-      ) : null}
-
       {children}
     </View>
   );

@@ -1,16 +1,16 @@
 import * as ImagePicker from 'expo-image-picker';
-import { Link, router } from 'expo-router';
+import { Stack, router } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
 import { useState, useSyncExternalStore } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { ChipGroup } from '@/components/chip-group';
-import { ListingGrid } from '@/components/listing-grid';
 import { ProfileHeader } from '@/components/profile-header';
 import { RentalRow } from '@/components/rental-row';
 import { SaleRow } from '@/components/sale-row';
 import { RestrictionBanner } from '@/components/restriction-banner';
-import { ReviewList } from '@/components/review-list';
+import { ProfileFeed } from '@/components/profile-feed';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
@@ -20,6 +20,7 @@ import { useActivity, type ActivityItem } from '@/hooks/use-rentals';
 import { useSaleActivity, type SaleActivity } from '@/hooks/use-sales';
 import { useReviewsAbout } from '@/hooks/use-reviews';
 import { useCurrentUser } from '@/hooks/use-session';
+import { useTheme } from '@/hooks/use-theme';
 import { getAppealsSnapshot, subscribeToAppeals } from '@/lib/data/appeals';
 import { signOut, updateProfilePhoto } from '@/lib/data/auth';
 import { PAYMENTS_ENABLED } from '@/lib/data/payments';
@@ -76,29 +77,6 @@ export default function ProfileScreen() {
         {PAYMENTS_ENABLED ? (
           <Button title="Payments & payouts" variant="secondary" onPress={() => router.push('/payments')} />
         ) : null}
-        <View style={styles.legal}>
-          <Link href="/tour">
-            <ThemedText type="small" themeColor="textSecondary">
-              How Lendr works
-            </ThemedText>
-          </Link>
-          <ThemedText type="small" themeColor="textSecondary">
-            ·
-          </ThemedText>
-          <Link href="/legal/terms">
-            <ThemedText type="small" themeColor="textSecondary">
-              Terms of Service
-            </ThemedText>
-          </Link>
-          <ThemedText type="small" themeColor="textSecondary">
-            ·
-          </ThemedText>
-          <Link href="/legal/privacy">
-            <ThemedText type="small" themeColor="textSecondary">
-              Privacy Policy
-            </ThemedText>
-          </Link>
-        </View>
         {user.role === 'admin' ? (
           <Button
             title={`Review reports (${openReports} open${waitingAppeals > 0 ? `, ${waitingAppeals} appeals` : ''})`}
@@ -120,21 +98,35 @@ export default function ProfileScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      {section === 'Reviews' ? (
-        <ReviewList
-          reviews={reviews}
-          header={header}
-          viewerId={user.id}
-          emptyText="No reviews yet. They show up after your first borrow or lend."
-        />
-      ) : (
-        <ListingGrid
-          listings={section === 'Closet' ? listed : borrowed}
-          emptyText={EMPTY_TEXT[section]}
-          header={header}
-        />
-      )}
+      <Stack.Screen options={{ headerRight: () => <AboutButton /> }} />
+      <ProfileFeed
+        header={header}
+        content={
+          section === 'Reviews'
+            ? { kind: 'reviews', reviews, viewerId: user.id }
+            : { kind: 'listings', listings: section === 'Closet' ? listed : borrowed }
+        }
+        emptyText={
+          section === 'Reviews' ? 'No reviews yet. They show up after your first borrow or lend.' : EMPTY_TEXT[section]
+        }
+      />
     </ThemedView>
+  );
+}
+
+/** The ⓘ at the top right: How Lendr works, Terms and Privacy. */
+function AboutButton() {
+  const theme = useTheme();
+  return (
+    <Pressable
+      onPress={() => router.push('/about')}
+      accessibilityRole="button"
+      accessibilityLabel="About Lendr, Terms and Privacy"
+      hitSlop={10}
+      // Native headers inset it already; the web header doesn't.
+      style={Platform.OS === 'web' ? styles.aboutWeb : undefined}>
+      <SymbolView name={{ ios: 'info.circle', android: 'info', web: 'info' }} tintColor={theme.text} size={22} />
+    </Pressable>
   );
 }
 
@@ -171,6 +163,9 @@ function ActivityGroup({ title, items }: { title: string; items: ActivityEntry[]
 }
 
 const styles = StyleSheet.create({
+  aboutWeb: {
+    marginRight: Spacing.three,
+  },
   container: {
     flex: 1,
   },
@@ -179,11 +174,6 @@ const styles = StyleSheet.create({
   },
   stack: {
     gap: Spacing.three,
-  },
-  legal: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: Spacing.two,
   },
   row: {
     flexDirection: 'row',

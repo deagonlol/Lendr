@@ -11,7 +11,7 @@ import { deleteListingDraft, useListingDrafts, type SavedDraft } from '@/lib/dra
 
 /**
  * Half-filled listings saved on this device. One shows as its own card; several fold into a single
- * "Drafts" card that opens them all, so they don't push your rack down the page.
+ * "Drafts" card that opens them all, so they don't push your listings down the page.
  */
 export function DraftList() {
   const user = useCurrentUser();
@@ -33,7 +33,7 @@ export function DraftList() {
       <View style={styles.stack}>
         {covers.map((uri, index) =>
           uri ? (
-            <Image
+            <Image accessibilityLabel=""
               key={index}
               source={{ uri }}
               style={[styles.stacked, { left: index * 10, borderColor: theme.backgroundElement }]}
@@ -84,7 +84,7 @@ export function DraftCard({ draft }: { draft: SavedDraft }) {
         accessibilityLabel={`Continue your draft listing: ${detail}`}
         style={({ pressed }) => [styles.main, pressed && styles.pressed]}>
         {draft.imageUris[0] ? (
-          <Image source={{ uri: draft.imageUris[0] }} style={styles.thumb} contentFit="cover" />
+          <Image accessibilityLabel="" source={{ uri: draft.imageUris[0] }} style={styles.thumb} contentFit="cover" />
         ) : (
           <View style={[styles.thumb, { backgroundColor: theme.border }]} />
         )}

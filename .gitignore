@@ -48,5 +48,11 @@ example
 # Python
 __pycache__/
 
+# Vercel project link (scripts/deploy-web.mjs copies it into dist)
+.vercel
+
+# Demo script draft (kept locally)
+demo/lendr-demo-script.md
+
 # Supabase CLI local state (linked project, versions)
 supabase/.temp/

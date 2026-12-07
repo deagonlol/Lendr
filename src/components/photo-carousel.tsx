@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { SymbolView } from 'expo-symbols';
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -12,16 +12,23 @@ import {
   type ScrollViewInstance,
 } from 'react-native';
 
-import { Spacing } from '@/constants/theme';
+import { Colors, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
+type PhotoCarouselProps = {
+  uris: string[];
+  label: string;
+  /** Buttons drawn over the photos, e.g. the add-to-shelf hanger in the bottom corner. */
+  children?: ReactNode;
+};
+
 /**
- * Full-width photos with arrows and page dots. Swipe or tap an arrow to move.
- * A single photo shows without arrows or dots.
+ * Rounded, square photos with arrows and page dots, like the Wireframes product page. Swipe or tap
+ * an arrow to move. A single photo shows without arrows or dots.
  *
  * Sized from its own width, not the window's, so it fits the 480px web frame.
  */
-export function PhotoCarousel({ uris, label }: { uris: string[]; label: string }) {
+export function PhotoCarousel({ uris, label, children }: PhotoCarouselProps) {
   const theme = useTheme();
   const scrollRef = useRef<ScrollViewInstance>(null);
   const [width, setWidth] = useState(0);
@@ -57,11 +64,11 @@ export function PhotoCarousel({ uris, label }: { uris: string[]; label: string }
           scrollEventThrottle={16}
           accessibilityLabel={`${label}, photo ${index + 1} of ${uris.length}`}>
           {uris.map((uri, i) => (
-            <Image
+            <Image accessibilityLabel={`${label}, photo ${i + 1}`}
               key={`${uri}-${i}`}
               source={uri}
               style={[styles.photo, { width, backgroundColor: theme.backgroundElement }]}
-              contentFit="contain"
+              contentFit="cover"
             />
           ))}
         </ScrollView>
@@ -80,12 +87,13 @@ export function PhotoCarousel({ uris, label }: { uris: string[]; label: string }
             {uris.map((uri, i) => (
               <View
                 key={`${uri}-${i}`}
-                style={[styles.dot, { backgroundColor: i === index ? '#fff' : 'rgba(255,255,255,0.5)' }]}
+                style={[styles.dot, { backgroundColor: Colors.onPhoto, opacity: i === index ? 1 : 0.5 }]}
               />
             ))}
           </View>
         </>
       ) : null}
+      {children}
     </View>
   );
 }
@@ -119,6 +127,8 @@ function Arrow({ side, onPress }: { side: 'left' | 'right'; onPress: () => void 
 const styles = StyleSheet.create({
   container: {
     width: '100%',
+    borderRadius: 16,
+    overflow: 'hidden',
   },
   photo: {
     width: '100%',
@@ -133,7 +143,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(0,0,0,0.45)',
+    backgroundColor: Colors.photoOverlay,
   },
   arrowLeft: {
     left: Spacing.three,

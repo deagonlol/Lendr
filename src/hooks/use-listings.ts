@@ -1,7 +1,14 @@
 import { useMemo, useSyncExternalStore } from 'react';
 
 import { useCurrentUser } from '@/hooks/use-session';
-import { getListingsSnapshot, matchesFilters, sortListings, subscribeToListings } from '@/lib/data/listings';
+import {
+  getListingsSnapshot,
+  getOrderListingsSnapshot,
+  matchesFilters,
+  sortListings,
+  subscribeToListings,
+  subscribeToOrderListings,
+} from '@/lib/data/listings';
 import { borrowedListings, getRentalsSnapshot, subscribeToRentals } from '@/lib/data/rentals';
 import { getSavesSnapshot, subscribeToSaves } from '@/lib/data/saves';
 import { tasteFromSignals } from '@/lib/data/search';
@@ -44,6 +51,22 @@ export function useFilteredListings(filters: ListingFilters, sort: ListingSort =
 export function useListing(id: string | undefined) {
   const listings = useListings();
   return useMemo(() => listings.find((listing) => listing.id === id), [listings, id]);
+}
+
+/** Listings in this person's orders that browsing hides (deleted or paused). See useOrderListing. */
+export function useOrderListings() {
+  return useSyncExternalStore(subscribeToOrderListings, getOrderListingsSnapshot, getOrderListingsSnapshot);
+}
+
+/**
+ * The listing behind one of this person's borrows or sales, even if it was deleted or paused since,
+ * so past orders keep their name and photo. For order screens only: pages that let someone rent or
+ * buy use useListing, which only sees live listings.
+ */
+export function useOrderListing(id: string | undefined) {
+  const live = useListing(id);
+  const past = useOrderListings();
+  return useMemo(() => live ?? past.find((listing) => listing.id === id), [live, past, id]);
 }
 
 export function useListingsByOwner(ownerId: string) {

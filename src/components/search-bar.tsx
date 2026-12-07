@@ -22,6 +22,8 @@ export function SearchBar({ actions, style, ...rest }: SearchBarProps) {
         size={20}
       />
       <TextInput
+        // The placeholder isn't a name for screen readers; callers can pass a shorter one.
+        accessibilityLabel={rest.accessibilityLabel ?? rest.placeholder}
         placeholderTextColor={theme.textSecondary}
         style={[styles.input, { color: theme.text }, style]}
         {...rest}
@@ -75,6 +77,9 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
+    // A web text box won't shrink below its default width otherwise, which pushes the camera and
+    // filter buttons out of the bar on phone-width screens.
+    minWidth: 0,
     paddingVertical: Spacing.two,
     fontFamily: Fonts.body,
     fontSize: 16,

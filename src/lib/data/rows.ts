@@ -69,7 +69,13 @@ export type SaleRow = {
   price: number | string;
   status: string;
   created_at: string;
+  pickup_spot?: string | null;
+  pickup_date?: string | null;
+  pickup_time?: string | null;
+  picked_up_at?: string | null;
 };
+
+export type SaleCodeRow = { sale_id: string; code: string };
 
 export type ConversationRow = {
   id: string;
@@ -257,7 +263,7 @@ export function toListing(row: ListingRow): Listing {
   };
 }
 
-export function toSale(row: SaleRow): Sale {
+export function toSale(row: SaleRow, codes: SaleCodeRow[] = []): Sale {
   return {
     id: row.id,
     listingId: row.listing_id,
@@ -266,6 +272,12 @@ export function toSale(row: SaleRow): Sale {
     price: Number(row.price),
     status: row.status as Sale['status'],
     createdAt: row.created_at,
+    pickupSpot: (row.pickup_spot ?? undefined) as Sale['pickupSpot'],
+    pickupDate: row.pickup_date ?? undefined,
+    // Postgres sends "16:00:00"; the app uses "16:00".
+    pickupTime: row.pickup_time ? row.pickup_time.slice(0, 5) : undefined,
+    pickedUpAt: row.picked_up_at ?? undefined,
+    pickupCode: codes.find((code) => code.sale_id === row.id)?.code,
   };
 }
 

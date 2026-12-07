@@ -26,7 +26,7 @@ export function Button({ title, disabled, variant = 'primary', style, ...rest }:
       accessibilityRole="button"
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
-      style={({ pressed }) => [
+      style={(state) => [
         styles.button,
         primary
           ? { backgroundColor: theme.accent }
@@ -37,7 +37,9 @@ export function Button({ title, disabled, variant = 'primary', style, ...rest }:
               : outline
                 ? [styles.outline, { borderColor: theme.accent }]
                 : { backgroundColor: theme.backgroundElement },
-        (pressed || disabled) && styles.dimmed,
+        // Hover (web only): a little lighter, so it reads as clickable with a mouse.
+        (state as { hovered?: boolean }).hovered && !disabled && styles.hovered,
+        (state.pressed || disabled) && styles.dimmed,
         style,
       ]}
       {...rest}>
@@ -47,6 +49,9 @@ export function Button({ title, disabled, variant = 'primary', style, ...rest }:
 }
 
 const styles = StyleSheet.create({
+  hovered: {
+    opacity: 0.85,
+  },
   button: {
     paddingVertical: Spacing.three,
     paddingHorizontal: Spacing.three,

@@ -181,8 +181,8 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   by: {
-    fontSize: 11,
-    lineHeight: 14,
+    fontSize: 12,
+    lineHeight: 16,
     textAlign: 'center',
   },
 });

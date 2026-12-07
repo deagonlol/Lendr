@@ -12,6 +12,8 @@ type ChipGroupProps<T extends string> = {
   allowDeselect?: boolean;
   /** Full-width lime/dark track, like the Orders Rented | Lent toggle. */
   variant?: 'chips' | 'segment';
+  /** What each chip says, when it isn't the value itself (e.g. a date). */
+  labelOf?: (option: T) => string;
 };
 
 /** Single-select row of chips. */
@@ -21,6 +23,7 @@ export function ChipGroup<T extends string>({
   onChange,
   allowDeselect = false,
   variant = 'chips',
+  labelOf,
 }: ChipGroupProps<T>) {
   const theme = useTheme();
   const segment = variant === 'segment';
@@ -32,7 +35,7 @@ export function ChipGroup<T extends string>({
         return (
           <Chip
             key={option}
-            label={option}
+            label={labelOf ? labelOf(option) : option}
             selected={selected}
             fill={segment}
             onPress={() => onChange(selected && allowDeselect ? null : option)}
@@ -109,8 +112,10 @@ export function Chip({
       ]}>
       <ThemedText
         type="smallBold"
-        style={{ color: selected ? theme.onAccent : theme.text }}
-        numberOfLines={1}>
+        style={[styles.label, { color: selected ? theme.onAccent : theme.text }]}
+        // A long chip ("PCL (Perry-Castañeda Library)") wraps instead of pushing the page wider than
+        // the screen at large text sizes; a segment gets two lines before it cuts off.
+        numberOfLines={fill ? 2 : undefined}>
         {label}
       </ThemedText>
     </Pressable>
@@ -138,9 +143,15 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     borderWidth: 1,
     alignItems: 'center',
+    maxWidth: '100%',
+  },
+  label: {
+    textAlign: 'center',
   },
   segmentChip: {
     flex: 1,
+    paddingHorizontal: Spacing.two,
+    justifyContent: 'center',
     paddingVertical: Spacing.two + Spacing.half,
   },
 });

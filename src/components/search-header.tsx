@@ -1,13 +1,14 @@
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { BackHandler, Keyboard, Pressable, StyleSheet, View } from 'react-native';
+import { BackHandler, Keyboard, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
 import { FilterMenu } from '@/components/filter-menu';
 import { SearchBar, SearchBarButton } from '@/components/search-bar';
 import { TabHeader } from '@/components/tab-header';
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { Colors, Spacing } from '@/constants/theme';
+import { READABLE_WIDTH, useIsWide } from '@/hooks/use-wide';
 import { useBrowseListings } from '@/hooks/use-browse';
 import { useRentals } from '@/hooks/use-rentals';
 import { useTheme } from '@/hooks/use-theme';
@@ -61,6 +62,8 @@ export function SearchHeader({
   below,
   children,
 }: Props) {
+  const wide = useIsWide();
+  const narrow = useWindowDimensions().width < 300;
   const theme = useTheme();
   const [dropdown, setDropdown] = useState<'photo' | 'filters' | null>(null);
   /** Filters being picked in the dropdown, before "Show results". */
@@ -95,9 +98,9 @@ export function SearchHeader({
   }
 
   const bar = (
-    <View style={styles.searchWrap}>
+    <View style={[styles.searchWrap, wide && styles.wideSearch]}>
       <View style={styles.searchRow}>
-        <View style={styles.flex}>
+        <View style={styles.searchBar}>
           <SearchBar
             value={query}
             onChangeText={onChangeQuery}
@@ -105,7 +108,9 @@ export function SearchHeader({
               close();
               onSubmit(query);
             }}
-            placeholder={placeholder}
+            // A phone zoomed to 200% leaves room for a few letters: keep the hint short there.
+            placeholder={narrow ? 'Search outfits' : placeholder}
+            accessibilityLabel={placeholder}
             returnKeyType="search"
             autoCorrect={false}
             autoFocus={autoFocus}
@@ -236,7 +241,7 @@ function MenuOption({ icon, label, onPress }: MenuOptionProps) {
       accessibilityRole="button"
       style={({ pressed }) => [styles.menuOption, pressed && styles.pressed]}>
       <SymbolView name={icon} tintColor={theme.accent} size={18} />
-      <ThemedText type="small">{label}</ThemedText>
+      <ThemedText type="smallBold">{label}</ThemedText>
     </Pressable>
   );
 }
@@ -256,6 +261,15 @@ const styles = StyleSheet.create({
   },
   searchWrap: {
     zIndex: 10,
+  },
+  // A laptop: a normal-length search bar instead of one across the whole window.
+  wideSearch: {
+    width: '100%',
+    maxWidth: READABLE_WIDTH,
+  },
+  searchBar: {
+    flex: 1,
+    minWidth: 0,
   },
   searchRow: {
     flexDirection: 'row',
@@ -292,7 +306,7 @@ const styles = StyleSheet.create({
     height: StyleSheet.hairlineWidth,
   },
   backdrop: {
-    backgroundColor: 'rgba(0, 0, 0, 0.4)',
+    backgroundColor: Colors.scrim,
   },
   pressed: {
     opacity: 0.7,

@@ -153,7 +153,7 @@ export default function ReportScreen() {
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photos}>
               {photoUris.map((uri, index) => (
                 <View key={`${uri}-${index}`} style={styles.photo}>
-                  <Image
+                  <Image accessibilityLabel={`Photo ${index + 1}`}
                     source={uri}
                     style={[StyleSheet.absoluteFill, { backgroundColor: theme.backgroundElement }]}
                     contentFit="cover"
@@ -261,7 +261,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   removeText: {
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 16,
   },
   footer: {

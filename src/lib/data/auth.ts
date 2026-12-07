@@ -12,11 +12,18 @@ import { deleteAllPhotos, ownPrivatePhotoPaths, removePrivatePhotos, uploadPhoto
 import { toUser, unwrap, type ProfileRow } from './rows';
 import { endSession, getCurrentUserId, getSessionSnapshot, startSession } from './session';
 import { createStore } from './store';
-import { clearAppData, loadAppData, startLiveUpdates } from './sync';
+import { clearAppData, loadAppData, loadGuestData, startLiveUpdates } from './sync';
 import { MAX_BIO_LENGTH, type User } from './types';
 import { getUserSnapshot, putUser } from './users';
 
-export { getCurrentUserId, getLastSignedInUserSnapshot, getSessionSnapshot, subscribeToSession } from './session';
+export {
+  getCurrentUserId,
+  getSessionSnapshot,
+  getViewerSnapshot,
+  GUEST,
+  isGuest,
+  subscribeToSession,
+} from './session';
 
 export const MIN_PASSWORD_LENGTH = 8;
 
@@ -37,6 +44,36 @@ export const UTEXAS_EMAIL_ERROR = 'Lendr is only for UT students. Use your UT em
 const authReadyStore = createStore(false);
 export const subscribeToAuthReady = authReadyStore.subscribe;
 export const getAuthReadySnapshot = authReadyStore.get;
+
+/**
+ * True when the last try to load listings failed (offline, or the server is down), so Home can say
+ * so and offer Retry instead of showing an empty page.
+ */
+const loadFailedStore = createStore(false);
+export const subscribeToLoadFailed = loadFailedStore.subscribe;
+export const getLoadFailedSnapshot = loadFailedStore.get;
+
+/**
+ * True when there's a saved sign-in but the account didn't load (offline, or the server didn't
+ * answer). Tabs say so and offer Try again, instead of asking a signed-in person to log in.
+ */
+const accountFailedStore = createStore(false);
+export const subscribeToAccountFailed = accountFailedStore.subscribe;
+export const getAccountFailedSnapshot = accountFailedStore.get;
+
+/**
+ * Tries to load the account this many times, a moment apart, before giving up. Supabase already
+ * retries plain reads by itself, but not the rpc() calls, so one more try is enough.
+ */
+const LOAD_ATTEMPTS = 2;
+const RETRY_DELAY_MS = 1000;
+
+/** Tries the same start-up load again, after a failure. */
+export function retryLoad() {
+  loadFailedStore.set(false);
+  accountFailedStore.set(false);
+  return restoreSession();
+}
 
 /** Loads the user's data and starts the session, unless they're banned. */
 async function enterApp(authUser: AuthUser): Promise<User> {
@@ -60,14 +97,44 @@ async function enterApp(authUser: AuthUser): Promise<User> {
 
 /** Call once when the app opens: signs back in with the saved session, if any. */
 export async function restoreSession() {
+  let hadSession = false;
   try {
     const { data } = await supabase.auth.getSession();
-    if (data.session) await enterApp(data.session.user);
-  } catch {
+    hadSession = data.session !== null;
+    if (data.session) {
+      await enterAppWithRetries(data.session.user);
+      loadFailedStore.set(false);
+      accountFailedStore.set(false);
+    } else await browseAsGuest();
+  } catch (error) {
     // Banned, offline, or the saved session expired: start signed out.
     clearAppData();
+    // Offline or a server error (not an AuthError like a ban): the saved session is still there, so
+    // say the account didn't load instead of quietly showing them signed out. Try again signs them in.
+    const accountDidNotLoad = hadSession && !(error instanceof AuthError);
+    if (accountDidNotLoad) accountFailedStore.set(true);
+    void browseAsGuest().then(() => {
+      if (accountDidNotLoad) loadFailedStore.set(true);
+    });
   } finally {
     authReadyStore.set(true);
+  }
+}
+
+/**
+ * enterApp, tried again a moment later when the network fails. Opening the app from the home screen,
+ * the first requests can fail before the connection is up, and that shouldn't look like signing out.
+ * A ban or a missing profile (AuthError) isn't retried.
+ */
+async function enterAppWithRetries(authUser: AuthUser) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await enterApp(authUser);
+    } catch (error) {
+      if (error instanceof AuthError || attempt >= LOAD_ATTEMPTS) throw error;
+      clearAppData();
+      await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS * attempt));
+    }
   }
 }
 
@@ -76,8 +143,20 @@ supabase.auth.onAuthStateChange((event) => {
   if (event === 'SIGNED_OUT' && getSessionSnapshot()) {
     clearAppData();
     endSession();
+    void browseAsGuest();
   }
 });
+
+/** Loads the listings guests can browse. Never throws: on failure Home shows an error with Retry. */
+async function browseAsGuest() {
+  try {
+    await loadGuestData();
+    loadFailedStore.set(false);
+  } catch {
+    // Offline, or the guest-browsing migration isn't applied.
+    loadFailedStore.set(true);
+  }
+}
 
 export async function signIn(email: string, password: string): Promise<User> {
   if (!isUtexasEmail(email)) {
@@ -249,4 +328,5 @@ export async function signOut() {
   endSession();
   clearAppData();
   await supabase.auth.signOut();
+  void browseAsGuest();
 }
