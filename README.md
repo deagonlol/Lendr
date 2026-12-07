@@ -340,6 +340,17 @@ To turn it on (Stripe Dashboard in the **Lendr sandbox**):
    development build (`npx expo run:ios`). Neither works on web, which points people to the phone app.
 7. Last, so accepting requires payment: `update payment_settings set required = true;`
 
+**After applying any new migration:** a migration that replaces `accept_rental`, `accept_sale` or
+`respond_to_rental_proposal` must keep its payment check, or people could accept without paying. Run this in the
+SQL Editor; all three should be `true`:
+
+```sql
+select
+  position('assert_paid' in pg_get_functiondef('public.accept_rental(uuid)'::regprocedure)) > 0 as accept_rental,
+  position('assert_paid' in pg_get_functiondef('public.accept_sale(uuid)'::regprocedure)) > 0 as accept_sale,
+  position('payment_cleared_at' in pg_get_functiondef('public.respond_to_rental_proposal(uuid,boolean)'::regprocedure)) > 0 as respond_to_rental_proposal;
+```
+
 Test cards: `4242 4242 4242 4242` succeeds; `4000 0000 0000 0341` saves fine but declines when charged (to
 test a failed late fee). Pricing lives in `src/lib/fees.ts`, with a copy for the server in
 `supabase/functions/_shared/fees.ts`; a test keeps them in step.
