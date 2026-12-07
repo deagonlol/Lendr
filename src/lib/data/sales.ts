@@ -8,6 +8,7 @@ import { formatDay, formatPrice, formatTime } from '../format';
 import { getListingSnapshot, reloadListing } from './listings';
 import { getOrCreateConversation, sendMessage } from './messages';
 import { assertCanTransact, assertNotBlocked } from './moderation';
+import { callPayments, PAYMENTS_ENABLED } from './payments';
 import { toDateString } from './rentals';
 import { rentalsStore } from './rentals-store';
 import { toSale, unwrap, type SaleCodeRow, type SaleRow } from './rows';
@@ -138,8 +139,9 @@ export async function acceptSale(id: string) {
   assertCanTransact(getCurrentUserId(), new Date());
   assertCanAcceptSale(rentalsStore.get(), sale, getCurrentUserId());
   if (isExpiredSale(sale, toDateString(new Date()))) throw new SaleError('This request expired: its pickup day has passed.');
-  const row = unwrap(await supabase.rpc('accept_sale', { target_id: id }).single<SaleRow>(), SaleError);
-  const accepted = await putSaleRow(row);
+  const accepted = PAYMENTS_ENABLED
+    ? await acceptAndCharge(id)
+    : await putSaleRow(unwrap(await supabase.rpc('accept_sale', { target_id: id }).single<SaleRow>(), SaleError));
   salesStore.set(
     salesStore.get().map((item) => {
       if (item.id === accepted.id) return accepted;
@@ -156,6 +158,16 @@ export async function acceptSale(id: string) {
   );
   await reloadListing(accepted.listingId);
   return accepted;
+}
+
+/** Charges the buyer's saved card, then runs accept_sale as this seller. */
+async function acceptAndCharge(id: string) {
+  try {
+    const { sale } = await callPayments<{ sale: SaleRow }>('accept-sale', { saleId: id });
+    return putSaleRow(sale);
+  } catch (error) {
+    throw new SaleError(error instanceof Error ? error.message : 'Couldn’t accept. Try again.');
+  }
 }
 
 export async function declineSale(id: string) {

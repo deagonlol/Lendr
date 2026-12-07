@@ -23,6 +23,7 @@ import { useCurrentUser } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
 import { getAppealsSnapshot, subscribeToAppeals } from '@/lib/data/appeals';
 import { signOut, updateProfilePhoto } from '@/lib/data/auth';
+import { PAYMENTS_ENABLED } from '@/lib/data/payments';
 
 const SECTIONS = ['Closet', 'Borrowed', 'Reviews'] as const;
 type Section = (typeof SECTIONS)[number];
@@ -73,6 +74,9 @@ export default function ProfileScreen() {
           />
           <Button title="Sign out" variant="secondary" style={styles.flex} onPress={signOut} />
         </View>
+        {PAYMENTS_ENABLED ? (
+          <Button title="Payments & payouts" variant="secondary" onPress={() => router.push('/payments')} />
+        ) : null}
         {user.role === 'admin' ? (
           <Button
             title={`Review reports (${openReports} open${waitingAppeals > 0 ? `, ${waitingAppeals} appeals` : ''})`}

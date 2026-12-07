@@ -53,3 +53,6 @@ __pycache__/
 
 # Demo script draft (kept locally)
 demo/lendr-demo-script.md
+
+# Supabase CLI local state (linked project, versions)
+supabase/.temp/

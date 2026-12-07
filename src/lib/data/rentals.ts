@@ -9,6 +9,7 @@ import { getCurrentUserId } from './session';
 import { getListingSnapshot, reloadListing, replacementValueFor } from './listings';
 import { getOrCreateConversation, sendMessage } from './messages';
 import { assertCanTransact, assertNotBlocked } from './moderation';
+import { callPayments, PAYMENTS_ENABLED } from './payments';
 import { rentalsStore } from './rentals-store';
 import { toRental, unwrap, type RentalCodeRow, type RentalRow } from './rows';
 import { upsertById } from './store';
@@ -635,6 +636,15 @@ export async function acceptRequest(id: string) {
   assertCanTransact(getCurrentUserId(), new Date());
   // The server generates the codes; these placeholders only let the local check run.
   accept(rentalsStore.get(), findOrThrow(id), getCurrentUserId(), { pickupCode: '', returnCode: '' });
+  if (PAYMENTS_ENABLED) {
+    // Charges the borrower's saved card, then runs accept_rental as this lender.
+    try {
+      const { rental } = await callPayments<{ rental: RentalRow }>('accept-rental', { rentalId: id });
+      return putRentalRow(rental);
+    } catch (error) {
+      throw new RentalError(error instanceof Error ? error.message : 'Couldn’t accept. Try again.');
+    }
+  }
   return callRentalFunction('accept_rental', { target_id: id });
 }
 

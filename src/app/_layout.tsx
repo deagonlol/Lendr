@@ -148,6 +148,7 @@ export default function RootLayout() {
                 <Stack.Screen name="saved" options={{ title: 'All saved' }} />
                 <Stack.Screen name="drafts" options={{ title: 'Drafts' }} />
                 <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
+                <Stack.Screen name="payments" options={{ title: 'Payments' }} />
                 <Stack.Screen name="tour" options={{ headerShown: false, presentation: 'modal' }} />
                 <Stack.Screen name="propose/[rentalId]" options={dialog('Change plans')} />
                 <Stack.Screen name="shelf/name" options={dialog('New shelf')} />

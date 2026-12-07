@@ -199,6 +199,9 @@ EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<publishable key>
 
 # Optional: a TinyCLIP service other than the one in app.json (expo.extra.tinyclipUrl)
 # EXPO_PUBLIC_TINYCLIP_URL=http://localhost:7860
+
+# In-app payments (see "Payments setup (Stripe)" below). Sandbox publishable key only (pk_test_…).
+# EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_…
 ```
 
 ```bash
@@ -287,6 +290,73 @@ The free Render service sleeps after 15 minutes, and the first search after a na
 
 </details>
 
+<details><summary><b>Payments setup (Stripe)</b></summary>
+
+Off by default: people pay each other at pickup. In-app payments use Stripe in **sandbox mode only** until
+we decide to go live. Lendr is the merchant of record: it charges the borrower or buyer, holds the money until
+the handoff, then sends the lender's price to their Stripe connected account. Lendr keeps the service fee
+and the sales tax. Lenders and buyers never see a secret key; it lives only in Edge Function secrets.
+
+| When | What happens |
+| --- | --- |
+| Lender or seller taps **Accept** | `payments` charges the saved card (price + fee + tax), then accepts |
+| Borrower accepts a counter-offer | Charged like Accept (it confirms the borrow) |
+| New dates accepted on a paid borrow | Extra days charged, or dropped days refunded |
+| Pickup code entered | Lender's price is transferred to them |
+| Cancelled or missed pickup | Full refund |
+| Returned late | Late fee charged to the saved card, all to the lender |
+| Reported lost | Missing-item fee charged, all to the lender (refunded if it turns up) |
+| Seller accepts a buy | Buyer's card is charged (price + fee + tax) |
+| Buyer enters the seller's pickup code | Seller is paid |
+
+If an automatic fee charge fails, the borrower sees **Pay** on the borrow screen. A lender who hasn't set
+up payouts yet gets paid when they finish (**Profile → Payments & payouts**).
+
+To turn it on (Stripe Dashboard in the **Lendr sandbox**):
+
+1. **Connect**: finish the platform setup and, under *Platform profile*, accept that Lendr is responsible
+   for losses (refunds and disputes on lenders' accounts). Turn on Radar for fraud screening.
+2. **Tax**: set the head office address and add a Texas sales tax registration. Have a tax advisor confirm
+   the tax codes for clothing rentals and the service fee (`STRIPE_TAX_CODE_*` secrets).
+3. **Database**: run `supabase/migrations/20261117000000_stripe_payments.sql`, then
+   `20261126000000_proposal_payments.sql`, then `20261207000000_sale_pickup_payments.sql` (after the sale pickup
+   migration). In Vault, add
+   `payment_events_url` (`https://<project-ref>.supabase.co/functions/v1/payment-events`) and
+   `payment_events_secret` (a long random string).
+4. **Edge Functions**:
+   ```bash
+   supabase secrets set STRIPE_SECRET_KEY=sk_test_… PAYMENT_EVENTS_SECRET=<same random string> \
+     STRIPE_TAX_ENABLED=true   # once step 2 is done
+   supabase functions deploy payments
+   supabase functions deploy payment-events --no-verify-jwt
+   supabase functions deploy stripe-webhook --no-verify-jwt
+   ```
+5. **Webhook**: in Developers → Webhooks, add `https://<project-ref>.supabase.co/functions/v1/stripe-webhook`
+   with `payment_intent.succeeded`, `payment_intent.payment_failed`, `setup_intent.succeeded`,
+   `charge.refunded`, `charge.dispute.created`, `charge.dispute.closed`. Then run
+   `supabase secrets set STRIPE_WEBHOOK_SECRET=whsec_…`.
+6. **App**: set `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY` and set `FEES_CHARGED = true` in `src/lib/fees.ts`. Saving
+   a card works in Expo Go (it includes the Stripe SDK); if the payouts screen doesn't load there, use a
+   development build (`npx expo run:ios`). Neither works on web, which points people to the phone app.
+7. Last, so accepting requires payment: `update payment_settings set required = true;`
+
+**After applying any new migration:** a migration that replaces `accept_rental`, `accept_sale` or
+`respond_to_rental_proposal` must keep its payment check, or people could accept without paying. Run this in the
+SQL Editor; all three should be `true`:
+
+```sql
+select
+  position('assert_paid' in pg_get_functiondef('public.accept_rental(uuid)'::regprocedure)) > 0 as accept_rental,
+  position('assert_paid' in pg_get_functiondef('public.accept_sale(uuid)'::regprocedure)) > 0 as accept_sale,
+  position('payment_cleared_at' in pg_get_functiondef('public.respond_to_rental_proposal(uuid,boolean)'::regprocedure)) > 0 as respond_to_rental_proposal;
+```
+
+Test cards: `4242 4242 4242 4242` succeeds; `4000 0000 0000 0341` saves fine but declines when charged (to
+test a failed late fee). Pricing lives in `src/lib/fees.ts`, with a copy for the server in
+`supabase/functions/_shared/fees.ts`; a test keeps them in step.
+
+</details>
+
 <details><summary><b>AI triage setup</b> (already done on the shared project)</summary>
 
 1. Get a free key at [Google AI Studio](https://aistudio.google.com/apikey) (team Gmail).
@@ -327,9 +397,12 @@ Email confirmation by code is built, but UT's mail filter has been blocking our 
 | `tinyclip_url`, `tinyclip_index_secret` | Supabase **Vault** | Trigger that indexes new listing photos |
 | `GEMINI_API_KEY`, `AI_REVIEW_SECRET` (optional: `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL`) | Supabase → **Edge Functions → Secrets** | `ai-review` function |
 | `ai_review_url`, `ai_review_secret` | Supabase **Vault** | Trigger that sends new reports and appeals to `ai-review` |
+| `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY` (`pk_test_…`) | Your `.env.local` (from Stripe → **Developers → API keys**, sandbox) | The app. Safe to ship. |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `PAYMENT_EVENTS_SECRET` (optional: `STRIPE_TAX_ENABLED`, `STRIPE_TAX_CODE_*`) | Supabase → **Edge Functions → Secrets** | `payments`, `payment-events`, `stripe-webhook` functions. Never in the app. |
+| `payment_events_url`, `payment_events_secret` | Supabase **Vault** | Trigger that sends borrow and sale status changes to `payment-events` |
 | Gmail app password | Supabase → **Authentication → Emails → SMTP** (`smtp.gmail.com`, port 587) | Sign-up and password-reset emails |
 
-The service-role key bypasses every database rule. Keep it out of the app, out of git, and out of chat.
+The service-role key bypasses every database rule, and the Stripe secret key moves money. Keep both out of the app, out of git, and out of chat.
 
 </details>
 

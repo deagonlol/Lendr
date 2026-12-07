@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/button';
 import { ChipGroup } from '@/components/chip-group';
 import { PickupSpotRow } from '@/components/pickup-spots';
+import { PaymentMethod } from '@/components/payment-method';
 import { PriceBreakdown } from '@/components/price-breakdown';
 import { RestrictionBanner } from '@/components/restriction-banner';
 import { ThemedText } from '@/components/themed-text';
@@ -13,6 +14,8 @@ import { ThemedView } from '@/components/themed-view';
 import { TimePicker } from '@/components/time-picker';
 import { Spacing } from '@/constants/theme';
 import { useListing } from '@/hooks/use-listings';
+import { usePaymentAccount } from '@/hooks/use-payment-account';
+import { PAYMENTS_ENABLED } from '@/lib/data/payments';
 import { useNow } from '@/hooks/use-now';
 import { useUser } from '@/hooks/use-users';
 import { timesForDate } from '@/lib/data/availability';
@@ -36,6 +39,8 @@ export default function BuyScreen() {
   const [time, setTime] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const { account: payment, reload: reloadPayment } = usePaymentAccount();
+  const cardOk = !PAYMENTS_ENABLED || payment?.cardBrand != null;
 
   const today = toDateString(now);
   const days = useMemo(() => {
@@ -124,6 +129,13 @@ export default function BuyScreen() {
           ) : null}
 
           <PriceBreakdown kind="sale" role="payer" label="Item" price={salePrice(listing.salePrice)} />
+          {PAYMENTS_ENABLED ? (
+            <PaymentMethod
+              account={payment}
+              onSaved={reloadPayment}
+              note="You’re charged only if the seller accepts, plus sales tax. They’re paid when you pick it up."
+            />
+          ) : null}
           {error ? (
             <ThemedText type="small" themeColor="danger" accessibilityLiveRegion="polite">
               {error}
@@ -132,7 +144,7 @@ export default function BuyScreen() {
           <Button
             title={listing.soldAt ? 'Sold' : 'Send request'}
             onPress={handleSubmit}
-            disabled={!canSubmit || submitting || listing.soldAt != null}
+            disabled={!canSubmit || !cardOk || submitting || listing.soldAt != null}
           />
           <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
             {sellerName} has until then to accept.
