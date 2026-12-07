@@ -25,7 +25,6 @@ import {
   getPaymentAccount,
   refundPayment,
   saveCard,
-  sendTransfer,
   sendWaitingTransfers,
   transfersActive,
   type PaymentRow,
@@ -208,9 +207,7 @@ async function acceptSale(user: User, saleId: string, asUser: ReturnType<typeof 
     if (!charge.reused) await refundPayment(charge.payment, 'accept failed');
     return json({ error: error.message }, 409);
   }
-  // Sales have no handoff code yet, so the seller is paid when they accept.
-  // The payment-events trigger also does this; whichever runs second is a no-op.
-  await sendTransfer(charge.payment);
+  // The seller is paid at the handoff, when the buyer enters their code (see payment-events).
   return json({ sale: accepted, payment: publicPayment(charge.payment) });
 }
 

@@ -9,7 +9,7 @@
  *   rental → lost               charge the missing-item fee, paid to the lender
  *   rental → returned           if it had been lost, refund the missing-item fee;
  *                               if late, charge the late fee, paid to the lender
- *   sale   → accepted           pay the seller
+ *   sale   picked up            pay the seller (the buyer entered the seller's code)
  *
  * Every step is idempotent, so a repeated call does nothing new.
  * Deploy with JWT verification off: the database authenticates with PAYMENT_EVENTS_SECRET.
@@ -46,8 +46,9 @@ Deno.serve(async (req) => {
 });
 
 async function onSale(saleId: string) {
-  const { data: sale } = await db.from('sales').select('status').eq('id', saleId).single();
-  if (sale?.status !== 'accepted') return;
+  // Paid at the handoff: the buyer entering the seller's code sets picked_up_at.
+  const { data: sale } = await db.from('sales').select('status, picked_up_at').eq('id', saleId).single();
+  if (sale?.status !== 'accepted' || !sale.picked_up_at) return;
   const payment = await livePayment('sale', null, saleId);
   if (payment) await sendTransfer(payment);
 }

@@ -306,7 +306,8 @@ and the sales tax. Lenders and buyers never see a secret key; it lives only in E
 | Cancelled or missed pickup | Full refund |
 | Returned late | Late fee charged to the saved card, all to the lender |
 | Reported lost | Missing-item fee charged, all to the lender (refunded if it turns up) |
-| Seller accepts a buy | Seller is paid right away (sales have no handoff code yet) |
+| Seller accepts a buy | Buyer's card is charged (price + fee + tax) |
+| Buyer enters the seller's pickup code | Seller is paid |
 
 If an automatic fee charge fails, the borrower sees **Pay** on the borrow screen. A lender who hasn't set
 up payouts yet gets paid when they finish (**Profile → Payments & payouts**).
@@ -318,7 +319,8 @@ To turn it on (Stripe Dashboard in the **Lendr sandbox**):
 2. **Tax**: set the head office address and add a Texas sales tax registration. Have a tax advisor confirm
    the tax codes for clothing rentals and the service fee (`STRIPE_TAX_CODE_*` secrets).
 3. **Database**: run `supabase/migrations/20261117000000_stripe_payments.sql`, then
-   `20261126000000_proposal_payments.sql`. In Vault, add
+   `20261126000000_proposal_payments.sql`, then `20261207000000_sale_pickup_payments.sql` (after the sale pickup
+   migration). In Vault, add
    `payment_events_url` (`https://<project-ref>.supabase.co/functions/v1/payment-events`) and
    `payment_events_secret` (a long random string).
 4. **Edge Functions**:

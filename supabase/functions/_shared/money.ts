@@ -357,8 +357,8 @@ export async function sendWaitingTransfers(userId: string) {
 export async function transferIsDue(payment: PaymentRow) {
   if (FEE_KINDS.includes(payment.kind)) return true;
   if (payment.kind === 'sale') {
-    const { data } = await db.from('sales').select('status').eq('id', payment.sale_id!).single();
-    return data?.status === 'accepted';
+    const { data } = await db.from('sales').select('status, picked_up_at').eq('id', payment.sale_id!).single();
+    return data?.status === 'accepted' && data.picked_up_at != null;
   }
   const { data } = await db.from('rentals').select('status').eq('id', payment.rental_id!).single();
   return ['picked_up', 'returned', 'lost'].includes(data?.status);
