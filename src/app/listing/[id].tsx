@@ -81,6 +81,29 @@ export default function ListingDetailScreen() {
     () => rentals.filter((rental) => rental.listingId === id && rental.status === 'requested'),
     [rentals, id],
   );
+  // The owner's borrows of this item that have a handoff ahead (pickup code, return code, or a
+  // lost item that can still come back), so they can get back to the codes from here.
+  const myActiveLends = useMemo(
+    () =>
+      rentals
+        .filter(
+          (rental) =>
+            rental.listingId === id &&
+            rental.lenderId === currentUser.id &&
+            ['accepted', 'picked_up', 'lost'].includes(rental.status),
+        )
+        .sort((a, b) => a.startDate.localeCompare(b.startDate)),
+    [rentals, id, currentUser.id],
+  );
+  // An accepted sale of this item that hasn't been handed over yet: the seller shows the code.
+  const myPendingSale = useMemo(
+    () =>
+      sales.find(
+        (sale) =>
+          sale.listingId === id && sale.sellerId === currentUser.id && sale.status === 'accepted' && !isSaleDone(sale),
+      ),
+    [sales, id, currentUser.id],
+  );
   const myOpenBuy = useMemo(
     () =>
       sales.find(
@@ -127,6 +150,29 @@ export default function ListingDetailScreen() {
     if (isOwnListing) {
       return (
         <>
+          {myActiveLends.map((rental) => (
+            <HandoffButton
+              key={rental.id}
+              personId={rental.borrowerId}
+              label={(name) =>
+                rental.status === 'accepted'
+                  ? `Pickup with ${name} · ${formatDay(rental.startDate)}`
+                  : rental.status === 'picked_up'
+                    ? `Out with ${name} · due ${formatDay(rental.endDate)}`
+                    : `Reported lost · ${name}`
+              }
+              onPress={() => router.push(`/rental/${rental.id}`)}
+            />
+          ))}
+          {myPendingSale ? (
+            <HandoffButton
+              personId={myPendingSale.buyerId}
+              label={(name) =>
+                `Sale pickup with ${name}${myPendingSale.pickupDate ? ` · ${formatDay(myPendingSale.pickupDate)}` : ''}`
+              }
+              onPress={() => router.push(`/sale/${myPendingSale.id}`)}
+            />
+          ) : null}
           {incomingRequests.length > 0 ? (
             <Button
               title={`${incomingRequests.length} borrow request${incomingRequests.length === 1 ? '' : 's'}`}
@@ -631,3 +677,17 @@ const styles = StyleSheet.create({
     marginTop: Spacing.five,
   },
 });
+
+/** Takes the owner to a borrow or sale with a handoff ahead, named after the other person. */
+function HandoffButton({
+  personId,
+  label,
+  onPress,
+}: {
+  personId: string;
+  label: (firstName: string) => string;
+  onPress: () => void;
+}) {
+  const person = useUser(personId);
+  return <Button title={label(person?.name.split(' ')[0] ?? 'them')} onPress={onPress} />;
+}
